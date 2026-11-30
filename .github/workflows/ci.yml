@@ -178,7 +178,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: backend-jar
-          path: backend/
+          path: backend/build/libs/
 
       - name: Download frontend dist
         uses: actions/download-artifact@v7
