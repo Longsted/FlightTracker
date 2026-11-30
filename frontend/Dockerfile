@@ -1,22 +1,11 @@
-#build frontend
-
-FROM node:22-bookworm-slim AS builder
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci
-
-COPY . .
-
-RUN npm run build
-
-#Run frontend
 FROM nginx:stable AS runtime
 
 ENV NGINX_ENVSUBST_FILTER=^BACKEND_URL$
 
+#curl for healthcheck
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/dist/ /usr/share/nginx/html/
+COPY dist/ usr/share/nginx/html/
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
