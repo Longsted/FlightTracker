@@ -10,7 +10,7 @@ RUN apt-get update \
     && useradd --system --uid 1001 appuser
 
 
-COPY --from=builder --chown=1001:1001 build/libs/app.jar app.jar
+COPY --chown=1001:1001 build/libs/app.jar app.jar
 
 USER appuser
 EXPOSE 8080
