@@ -16,6 +16,10 @@ jobs:
   deploy:
     name: Deploy to Render
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.ref == 'refs/heads/main'
+
+    environment: production
 
     steps:
       - name: Validate image tag
@@ -32,6 +36,14 @@ jobs:
           DEPLOY_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK_URL }}
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
+          
+          set -euo pipefail
+
+          if [[ -z "$DEPLOY_HOOK" ]]; then
+           echo "Backend deploy hook is missing."
+           exit 1
+          fi
+          
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           IMAGE="${IMAGE_PREFIX}/backend:${IMAGE_TAG}"
 
@@ -46,6 +58,14 @@ jobs:
           DEPLOY_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK_URL }}
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
+          
+          set -euo pipefail
+
+          if [[ -z "$DEPLOY_HOOK" ]]; then
+           echo "Frontend deploy hook is missing."
+           exit 1
+          fi
+          
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           IMAGE="${IMAGE_PREFIX}/frontend:${IMAGE_TAG}"
 
