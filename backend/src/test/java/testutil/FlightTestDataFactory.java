@@ -1,6 +1,8 @@
 package testutil;
 
+import dk.livetracker.liveflighttracker.domain.Airport;
 import dk.livetracker.liveflighttracker.domain.Flight;
+import dk.livetracker.liveflighttracker.domain.FlightRoute;
 import java.time.Instant;
 
 public class FlightTestDataFactory {
@@ -72,5 +74,14 @@ public class FlightTestDataFactory {
   public static Flight createSingleFlight() {
     return new Flight(
         "abc123", "SAS123", "Denmark", null, null, 10.0, 56.0, null, false, null, null, null);
+  }
+
+  public static FlightRoute createFlightRoute() {
+    Airport origin =
+        new Airport("Singapore Changi Airport", "Singapore", "Singapore", 1.35019, 103.994);
+
+    Airport destination = new Airport("Brussels Airport", "Brussels", "Belgium", 50.9014, 4.48444);
+
+    return new FlightRoute("SIA304", "Singapore Airlines", origin, destination);
   }
 }
