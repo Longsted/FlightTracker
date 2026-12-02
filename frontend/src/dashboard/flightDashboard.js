@@ -1,11 +1,17 @@
 import * as flightMap from "../map/flightMap.js";
 import * as flightApi from "./flightApi.js";
 import FlightDashboardService from "./flightDashboardService.js";
-
+import leftPanelHtml from "../partials/left-panel.html?raw";
+import rightPanelHtml from "../partials/right-panel.html?raw";
+import detailsPanelHtml from "../partials/details-panel.html?raw";
 export default () => {
   const dashboardService = new FlightDashboardService(flightApi, flightMap);
 
   return {
+    leftPanelHtml,
+    rightPanelHtml,
+    detailsPanelHtml,
+
     statusMessage: "Retrieving flight data",
     selectedFlight: null,
     mapInitialized: false,

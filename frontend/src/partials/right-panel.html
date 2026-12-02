@@ -1,0 +1,36 @@
+<!-- Right panel: map information / legend -->
+<aside class="side-panel map-info-panel" x-cloak x-show="rightPanelOpen">
+  <div class="panel-heading">
+    <div>
+      <h2 class="h6 mb-1">Map information</h2>
+      <p class="small text-body-secondary mb-0">Flight altitude</p>
+    </div>
+    <button
+      type="button"
+      class="icon-button panel-close-button"
+      @click="rightPanelOpen = false"
+      aria-label="Hide map information"
+      title="Hide map information"
+    >
+      &rsaquo;
+    </button>
+  </div>
+
+  <div class="map-info-content">
+    <div class="altitude-gradient"></div>
+    <div class="altitude-labels">
+      <span>0 m</span>
+      <span>3.000 m</span>
+      <span>6.000 m</span>
+      <span>12.000 m+</span>
+    </div>
+    <div class="legend-divider"></div>
+    <div class="altitude-special">
+      <span><i class="legend-color ground"></i>On ground</span>
+      <span><i class="legend-color unknown"></i>Unknown altitude</span>
+    </div>
+    <p class="small text-body-secondary map-info-note">
+      Aircraft colors indicate their barometric altitude.
+    </p>
+  </div>
+</aside>
