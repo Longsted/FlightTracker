@@ -39,7 +39,6 @@ It is responsible for presenting flight data and handling user interaction:
 
 - Alpine.js manages reactive UI state.
 - OpenLayers handles the interactive map and flight visualization.
-- Bootstrap provides UI components and styling.
 - The frontend communicates with the backend through its REST API.
 
 ## System Architecture

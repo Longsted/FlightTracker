@@ -1,5 +1,4 @@
 ﻿import Alpine from "alpinejs";
-import "bootstrap/dist/css/bootstrap.min.css";
 import "ol/ol.css";
 import "./index.css";
 import flightDashboard from "./dashboard/flightDashboard.js";
