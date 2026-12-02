@@ -45,7 +45,7 @@ It is responsible for presenting flight data and handling user interaction:
 ## System architecture
 The diagram below shows the main runtime components and the two external data providers.
  The E2E providers are test-only implementations of the same application interfaces.
-
+```mermaid
  flowchart LR
      subgraph Frontend[Frontend - JavaScript / Alpine.js / Vite]
          Dashboard[Flight dashboard]
@@ -74,6 +74,7 @@ The diagram below shows the main runtime components and the two external data pr
          Scheduler --> Service
      end
 
+
      OpenSkyProvider[OpenSkyFlightDataProvider]
      OpenSkyClient[OpenSkyClient]
      OpenSky[(OpenSky Network API)]
@@ -97,9 +98,10 @@ The diagram below shows the main runtime components and the two external data pr
      end
      SimFlight -. alternative implementation .-> FlightProvider
      SimRoute -. alternative implementation .-> RouteProvider
+```
 
 ## System seqeuence diagram: selecting a flight
-
+```mermaid
 sequenceDiagram
     actor User
     participant System as Live Flight Tracker
@@ -113,6 +115,7 @@ sequenceDiagram
     else No route information is available or request fails
         System-->>User: Zoom to the selected aircraft
     end
+```
 
 ## Flight data update sequence
 The backend retrieves flight data when the application becomes ready
@@ -120,7 +123,7 @@ The backend retrieves flight data when the application becomes ready
   application from the external OpenSky API. Successfully retrieved
    flights replace the in-memory snapshot; if a refresh fails,
     the previous snapshot is retained.
-
+```mermaid
 sequenceDiagram
     participant Scheduler as FlightRefreshScheduler
     participant Service as FlightService
@@ -148,13 +151,13 @@ sequenceDiagram
         Service-->>Scheduler: Rethrow exception
         Scheduler->>Scheduler: Log error and keep previous snapshot
     end
-
+```
 ## Flight route retrieval sequence
 When a user selects a flight marker, the frontend requests route information using
  the selected flight's callsign. The backend delegates the lookup through
   FlightRouteProvider. In the normal runtime profile this is implemented by
   AdsbdbFlightRouteProvider; under the e2e profile, the simulated provider is used instead.
-
+```mermaid
 sequenceDiagram
     actor User
     participant Dashboard as flightDashboard
@@ -196,6 +199,7 @@ sequenceDiagram
     end
 
     Map-->>User: Display route or selected aircraft
+```
 ## Technologies
 
 | Area | Technologies |
