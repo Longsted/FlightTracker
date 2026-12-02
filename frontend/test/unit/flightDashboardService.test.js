@@ -22,6 +22,7 @@ describe("flightDashboardService", () => {
       getFlightStatus: vi.fn(),
       searchFlights: vi.fn(),
       filterFlights: vi.fn(),
+      flightRoute: vi.fn(),
     };
 
     flightApi.getFlightStatus.mockResolvedValue({
@@ -37,6 +38,7 @@ describe("flightDashboardService", () => {
       clearFlightHighlights: vi.fn(),
       zoomToFlight: vi.fn(),
       filterFlights: vi.fn(),
+      showFlightRoute: vi.fn(),
     };
 
     service = new FlightDashboardService(flightApi, flightMap);
@@ -388,10 +390,60 @@ describe("flightDashboardService", () => {
   });
 
   describe("selectFlight", () => {
-    it("zooms to the selected flight", () => {
-      service.selectFlight(flight1);
+    const route = {
+      origin: {
+        longitude: 10,
+        latitude: 55,
+      },
+      destination: {
+        longitude: 20,
+        latitude: 60,
+      },
+    };
 
+    it("shows the route with the selected flight", async () => {
+      // Given
+      flightApi.flightRoute.mockResolvedValue(route);
+
+      // When
+      await service.selectFlight(flight1);
+
+      // Then
+      expect(flightApi.flightRoute).toHaveBeenCalledWith("SAS123");
+
+      expect(flightMap.showFlightRoute).toHaveBeenNthCalledWith(1, null);
+      expect(flightMap.showFlightRoute).toHaveBeenNthCalledWith(
+        2,
+        route,
+        flight1,
+      );
+
+      expect(flightMap.zoomToFlight).not.toHaveBeenCalled();
+    });
+
+    it("zooms to the flight when no route is found", async () => {
+      // Given
+      flightApi.flightRoute.mockResolvedValue(null);
+
+      // When
+      await service.selectFlight(flight1);
+
+      // Then
       expect(flightMap.zoomToFlight).toHaveBeenCalledWith(flight1);
+      expect(flightMap.showFlightRoute).toHaveBeenCalledWith(null);
+    });
+
+    it("zooms to the flight when the route request fails", async () => {
+      // Given
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      flightApi.flightRoute.mockRejectedValue(new Error("API unavailable"));
+
+      // When
+      await service.selectFlight(flight1);
+
+      // Then
+      expect(flightMap.zoomToFlight).toHaveBeenCalledWith(flight1);
+      expect(flightMap.showFlightRoute).toHaveBeenCalledWith(null);
     });
   });
 });

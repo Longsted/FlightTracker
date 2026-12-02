@@ -9,11 +9,18 @@ import dk.livetracker.liveflighttracker.application.dto.FlightFilter;
 import dk.livetracker.liveflighttracker.application.filter.FlightFiltering;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataProvider;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataStore;
+import dk.livetracker.liveflighttracker.application.interfaces.FlightRouteProvider;
 import dk.livetracker.liveflighttracker.domain.Flight;
+import dk.livetracker.liveflighttracker.domain.FlightRoute;
+import dk.livetracker.liveflighttracker.infrastructure.exception.FlightDataProviderException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FlightServiceTest {
 
@@ -21,13 +28,15 @@ class FlightServiceTest {
   private FlightDataStore snapshotStore;
   private FlightService service;
   private FlightFiltering flightFiltering;
+  private FlightRouteProvider flightRouteProvider;
 
   @BeforeEach
   void setUp() {
     provider = mock(FlightDataProvider.class);
     snapshotStore = mock(FlightDataStore.class);
     flightFiltering = mock(FlightFiltering.class);
-    service = new FlightService(provider, snapshotStore, flightFiltering);
+    flightRouteProvider = mock(FlightRouteProvider.class);
+    service = new FlightService(provider, snapshotStore, flightFiltering, flightRouteProvider);
   }
 
   @Test
@@ -188,5 +197,62 @@ class FlightServiceTest {
     // Then
     assertEquals(expectedStatus, actualStatus);
     verify(snapshotStore).getStatus();
+  }
+
+  @Test
+  void flightRouteInfoReturnsRouteWhenProviderReturnsRoute() {
+    // Given
+    String callsign = "SIA304";
+    FlightRoute route = createFlightRoute();
+    when(flightRouteProvider.getRoute(callsign)).thenReturn(Optional.of(route));
+
+    // When
+    Optional<FlightRoute> result = service.flightRouteInfo(callsign);
+
+    // Then
+    assertTrue(result.isPresent());
+    assertEquals(route, result.get());
+    verify(flightRouteProvider).getRoute(callsign);
+  }
+
+  @Test
+  void flightRouteInfoReturnsEmptyWhenProviderReturnsEmpty() {
+    // Given
+    String callsign = "UNKNOWN";
+    when(flightRouteProvider.getRoute(callsign)).thenReturn(Optional.empty());
+
+    // When
+    Optional<FlightRoute> result = service.flightRouteInfo(callsign);
+
+    // Then
+    assertTrue(result.isEmpty());
+    verify(flightRouteProvider).getRoute(callsign);
+  }
+
+  @ParameterizedTest(name = "[{index}] returns empty optional when callsign is: \"{0}\"")
+  @NullAndEmptySource
+  @ValueSource(strings = {"   "})
+  void flightRouteInfoReturnsEmptyWhenCallsignIsInvalid(String callsign) {
+    // When
+    Optional<FlightRoute> result = service.flightRouteInfo(callsign);
+
+    // Then
+    assertTrue(result.isEmpty());
+    verifyNoInteractions(flightRouteProvider);
+  }
+
+  @Test
+  void flightRouteInfoReturnsEmptyWhenProviderThrowsException() {
+    // Given
+    String callsign = "SIA304";
+    when(flightRouteProvider.getRoute(callsign))
+        .thenThrow(new FlightDataProviderException("Provider unavailable"));
+
+    // When
+    Optional<FlightRoute> result = service.flightRouteInfo(callsign);
+
+    // Then
+    assertTrue(result.isEmpty());
+    verify(flightRouteProvider).getRoute(callsign);
   }
 }

@@ -5,9 +5,13 @@ import dk.livetracker.liveflighttracker.application.dto.FlightFilter;
 import dk.livetracker.liveflighttracker.application.filter.FlightFiltering;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataProvider;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataStore;
+import dk.livetracker.liveflighttracker.application.interfaces.FlightRouteProvider;
 import dk.livetracker.liveflighttracker.domain.Flight;
+import dk.livetracker.liveflighttracker.domain.FlightRoute;
+import dk.livetracker.liveflighttracker.infrastructure.exception.FlightDataProviderException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,14 +23,17 @@ public class FlightService {
   private final FlightDataProvider flightDataProvider;
   private final FlightDataStore flightDataStore;
   private final FlightFiltering flightFiltering;
+  private final FlightRouteProvider flightRouteProvider;
 
   public FlightService(
       FlightDataProvider flightDataProvider,
       FlightDataStore flightDataStore,
-      FlightFiltering flightFiltering) {
+      FlightFiltering flightFiltering,
+      FlightRouteProvider flightRouteProvider) {
     this.flightDataProvider = flightDataProvider;
     this.flightDataStore = flightDataStore;
     this.flightFiltering = flightFiltering;
+    this.flightRouteProvider = flightRouteProvider;
   }
 
   public List<Flight> getCurrentFlights() {
@@ -81,5 +88,17 @@ public class FlightService {
 
   public FlightDataStatus getFlightDataStatus() {
     return flightDataStore.getStatus();
+  }
+
+  public Optional<FlightRoute> flightRouteInfo(String callsign) {
+    if (callsign == null || callsign.isBlank()) {
+      return Optional.empty();
+    }
+    try {
+      return flightRouteProvider.getRoute(callsign);
+    } catch (FlightDataProviderException e) {
+      log.warn("could not retrieve route information for callsign: {}", callsign, e);
+      return Optional.empty();
+    }
   }
 }

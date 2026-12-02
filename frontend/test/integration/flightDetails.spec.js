@@ -39,6 +39,14 @@ test("updates flight details when selecting another flight", async ({
   await clickFlightPosition(page, 10.5, 56.0);
 
   await expect(flightDetail(page, "callsign")).toHaveText("FIRST123");
+  await page.evaluate(() => {
+    const view = window.__OL_MAP__.getView();
+
+    view.setCenter(window.__OL_FROM_LON_LAT__([11.75, 57.0]));
+    view.setZoom(5);
+  });
+
+  await waitForMapRender(page);
 
   await clickFlightPosition(page, 13.0, 58.0);
 

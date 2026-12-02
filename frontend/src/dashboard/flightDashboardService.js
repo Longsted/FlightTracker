@@ -113,6 +113,10 @@ export default class FlightDashboardService {
     }
   }
 
+  async getFlightRoute(callsign) {
+    return this.flightApi.flightRoute(callsign);
+  }
+
   clearFilters() {
     this.filterAbortController?.abort();
     this.filterAbortController = null;
@@ -126,7 +130,18 @@ export default class FlightDashboardService {
     this.flightMap.clearFlightHighlights();
   }
 
-  selectFlight(flight) {
-    this.flightMap.zoomToFlight(flight);
+  async selectFlight(flight) {
+    this.flightMap.showFlightRoute(null);
+    try {
+      const route = await this.getFlightRoute(flight.callsign);
+      if (route === null) {
+        this.flightMap.zoomToFlight(flight);
+      } else {
+        this.flightMap.showFlightRoute(route, flight);
+      }
+    } catch (error) {
+      console.warn("could not access external data source", error);
+      this.flightMap.zoomToFlight(flight);
+    }
   }
 }

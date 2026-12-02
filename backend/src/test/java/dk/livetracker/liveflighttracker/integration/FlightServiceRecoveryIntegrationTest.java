@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataProvider;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataStore;
+import dk.livetracker.liveflighttracker.application.interfaces.FlightRouteProvider;
 import dk.livetracker.liveflighttracker.application.service.FlightService;
 import dk.livetracker.liveflighttracker.domain.Flight;
 import dk.livetracker.liveflighttracker.infrastructure.exception.FlightDataProviderException;
@@ -23,6 +24,7 @@ public class FlightServiceRecoveryIntegrationTest {
   @Autowired private FlightDataStore flightDataStore;
 
   @MockitoBean private FlightDataProvider flightDataProvider;
+  @MockitoBean private FlightRouteProvider flightRouteProvider;
 
   @Test
   void refreshFlightsRecoversAfterProviderFailure() {

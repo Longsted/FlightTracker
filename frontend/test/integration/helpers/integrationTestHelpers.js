@@ -87,7 +87,13 @@ export function createFlight(overrides = {}) {
 // a status and flights property.
 export async function mockFlightApi(
   page,
-  { status = HTTP_STATUS.OK, flights = [], snapshots } = {},
+  {
+    status = HTTP_STATUS.OK,
+    flights = [],
+    snapshots,
+    routeStatus = HTTP_STATUS.NO_CONTENT,
+    route,
+  } = {},
 ) {
   let requestCount = 0;
 
@@ -122,5 +128,34 @@ export async function mockFlightApi(
       body: JSON.stringify(FLIGHT_STATUS_RESPONSE),
     });
   });
+  await page.route(API_ROUTE_PATTERNS.FLIGHT_ROUTE, async (routeRequest) => {
+    await routeRequest.fulfill({
+      status: routeStatus,
+      contentType: "application/json",
+      body: routeStatus === HTTP_STATUS.OK ? JSON.stringify(route) : "",
+    });
+  });
+
   return () => requestCount;
 }
+
+export const FLIGHT_ROUTE_RESPONSE = {
+  callsign: "SAS123",
+  airline: "SAS",
+  origin: {
+    name: "Copenhagen Airport",
+    municipality: "Copenhagen",
+    country: "Denmark",
+    icaoCode: "EKCH",
+    latitude: 55.6181,
+    longitude: 12.6561,
+  },
+  destination: {
+    name: "Frankfurt Airport",
+    municipality: "Frankfurt",
+    country: "Germany",
+    icaoCode: "EDDF",
+    latitude: 50.0379,
+    longitude: 8.5622,
+  },
+};

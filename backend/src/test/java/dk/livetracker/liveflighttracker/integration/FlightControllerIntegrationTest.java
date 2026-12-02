@@ -4,13 +4,17 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static testutil.FlightTestDataFactory.createFlightRoute;
 
 import dk.livetracker.liveflighttracker.application.dto.FlightDataStatus;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataProvider;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataStore;
+import dk.livetracker.liveflighttracker.application.interfaces.FlightRouteProvider;
 import dk.livetracker.liveflighttracker.domain.Flight;
+import dk.livetracker.liveflighttracker.domain.FlightRoute;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,11 +31,13 @@ class FlightControllerIntegrationTest {
   private static final String SEARCH_ENDPOINT = BASE_URI + "/search";
   private static final String FILTER_ENDPOINT = BASE_URI + "/filter";
   private static final String STATUS_ENDPOINT = BASE_URI + "/status";
+  private static final String FLIGHT_ROUTE_ENDPOINT = BASE_URI + "/flightRoute";
   @Autowired private MockMvc mockMvc;
 
   @MockitoBean private FlightDataStore snapshotStore;
 
   @MockitoBean private FlightDataProvider flightDataProvider;
+  @MockitoBean private FlightRouteProvider flightRouteProvider;
 
   @Test
   void getFlightsReturnsFlightsFromSnapshot() throws Exception {
@@ -150,6 +156,34 @@ class FlightControllerIntegrationTest {
         .andExpect(content().json(FLIGHT_STATUS_JSON));
   }
 
+  @Test
+  void getFlightRouteReturnsRouteWhenRouteExists() throws Exception {
+    // Given
+    FlightRoute route = createFlightRoute();
+
+    when(flightRouteProvider.getRoute("SIA304")).thenReturn(Optional.of(route));
+
+    // When
+    mockMvc
+        .perform(get(FLIGHT_ROUTE_ENDPOINT).param("callsign", "SIA304"))
+        // Then
+        .andExpect(status().isOk())
+        .andExpect(content().json(FLIGHT_ROUTE_JSON));
+  }
+
+  @Test
+  void getFlightRouteReturnsNoContentWhenRouteDoesNotExist() throws Exception {
+    // Given
+    when(flightRouteProvider.getRoute("UNKNOWN")).thenReturn(Optional.empty());
+
+    // When
+    mockMvc
+        .perform(get(FLIGHT_ROUTE_ENDPOINT).param("callsign", "UNKNOWN"))
+        // Then
+        .andExpect(status().isNoContent())
+        .andExpect(content().string(""));
+  }
+
   private static final String SINGLE_FLIGHT_JSON =
       """
       [{
@@ -167,6 +201,27 @@ class FlightControllerIntegrationTest {
           "available": true,
           "lastAttempt": "2026-11-17T10:00:00Z",
           "lastSuccessfulUpdate": "2026-11-17T10:00:00Z"
+      }
+      """;
+  private static final String FLIGHT_ROUTE_JSON =
+      """
+      {
+          "callsign": "SIA304",
+          "airline": "Singapore Airlines",
+          "origin": {
+              "name": "Singapore Changi Airport",
+              "municipality": "Singapore",
+              "country": "Singapore",
+              "latitude": 1.35019,
+              "longitude": 103.994
+          },
+          "destination": {
+              "name": "Brussels Airport",
+              "municipality": "Brussels",
+              "country": "Belgium",
+              "latitude": 50.9014,
+              "longitude": 4.48444
+          }
       }
       """;
 }

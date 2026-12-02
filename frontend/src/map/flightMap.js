@@ -7,14 +7,17 @@ import VectorSource from "ol/source/Vector";
 import Feature from "ol/Feature";
 import Point from "ol/geom/Point";
 import { fromLonLat } from "ol/proj";
-import { Icon, Style } from "ol/style";
+import { Icon, Style, Circle, Fill, Stroke } from "ol/style";
+import LineString from "ol/geom/LineString";
 import airplaneSvg from "../assets/airplane.svg?raw";
 import Attribution from "ol/control/Attribution";
 import { getAltitudeColor, headingToRadians } from "./flightStyle.js";
 
 let flightSource;
+let routeSource;
 let map;
 
+let activeRoute = null;
 let highlightedIds = null;
 let filteredIds = null;
 let previousView = null;
@@ -37,12 +40,39 @@ function createFlightFeature(flight) {
 
   return feature;
 }
+function createAirportFeature(airport) {
+  const feature = new Feature({
+    geometry: new Point(fromLonLat([airport.longitude, airport.latitude])),
+  });
+  feature.setId(airport.icaoCode);
+  feature.set("airport", airport);
+  feature.setStyle(getAirportFeatureStyle(airport));
+  return feature;
+}
+function createRouteFeature(origin, flight, destination) {
+  const feature = new Feature({
+    geometry: new LineString([
+      fromLonLat([origin.longitude, origin.latitude]),
+      fromLonLat([flight.longitude, flight.latitude]),
+      fromLonLat([destination.longitude, destination.latitude]),
+    ]),
+  });
+  feature.set("isFlightRoute", true);
+  feature.setStyle(getRouteFeatureStyle());
+
+  return feature;
+}
 
 export function createFlightMap(flights) {
   const features = flights.map(createFlightFeature);
 
   flightSource = new VectorSource({
     features,
+  });
+  routeSource = new VectorSource();
+
+  const routeLayer = new VectorLayer({
+    source: routeSource,
   });
 
   const flightLayer = new VectorLayer({
@@ -61,6 +91,7 @@ export function createFlightMap(flights) {
         source: new OSM(),
       }),
       flightLayer,
+      routeLayer,
     ],
     view: new View({
       center: fromLonLat(MAP_CENTER),
@@ -139,6 +170,7 @@ export function updateFlights(flights) {
 
   // Reapply search highlighting after updating the flight data.
   applyVisibilityRules();
+  updateActiveRoute(flights);
 }
 
 export function highlightFlights(icao24s) {
@@ -193,6 +225,40 @@ export function zoomToFlight(flight) {
   });
 }
 
+export function showFlightRoute(route, flight) {
+  if (!route?.origin || !route?.destination) {
+    routeSource.clear();
+    return;
+  }
+  if (!flight || flight.longitude == null || flight.latitude == null) {
+    routeSource.clear();
+    return;
+  }
+  activeRoute = {
+    origin: route.origin,
+    destination: route.destination,
+    icao24: flight.icao24,
+  };
+
+  const originFeature = createAirportFeature(route.origin);
+  const destinationFeature = createAirportFeature(route.destination);
+  const routeFeature = createRouteFeature(
+    route.origin,
+    flight,
+    route.destination,
+  );
+
+  routeSource.clear();
+  routeSource.addFeatures([originFeature, destinationFeature, routeFeature]);
+
+  const extent = routeSource.getExtent();
+  map.getView().fit(extent, {
+    padding: [60, 60, 60, 60],
+    duration: 500,
+    maxZoom: 8,
+  });
+}
+
 function applyVisibilityRules() {
   if (!flightSource) {
     return;
@@ -223,6 +289,39 @@ export function filterFlights(icao24s) {
   applyVisibilityRules();
 }
 
+function updateActiveRoute(flights) {
+  if (!activeRoute || !routeSource) {
+    return;
+  }
+
+  const flight = flights.find((flight) => flight.icao24 === activeRoute.icao24);
+
+  if (!flight) {
+    routeSource.clear();
+    activeRoute = null;
+    return;
+  }
+
+  const routeFeature = routeSource
+    .getFeatures()
+    .find((feature) => feature.get("isFlightRoute"));
+
+  if (!routeFeature) {
+    return;
+  }
+
+  routeFeature
+    .getGeometry()
+    .setCoordinates([
+      fromLonLat([activeRoute.origin.longitude, activeRoute.origin.latitude]),
+      fromLonLat([flight.longitude, flight.latitude]),
+      fromLonLat([
+        activeRoute.destination.longitude,
+        activeRoute.destination.latitude,
+      ]),
+    ]);
+}
+
 export function clearFlightFilters() {
   if (!flightSource) {
     return;
@@ -244,6 +343,28 @@ function getFeatureStyle(flight, opacity = 1) {
       rotation: headingToRadians(flight.heading),
       scale: AIRCRAFT_ICON_SCALE,
       opacity,
+    }),
+  });
+}
+function getAirportFeatureStyle() {
+  return new Style({
+    image: new Circle({
+      radius: 7,
+      fill: new Fill({
+        color: "rgba(13, 110, 253, 0.75)",
+      }),
+      stroke: new Stroke({
+        color: "rgba(255, 255, 255, 0.85)",
+        width: 2,
+      }),
+    }),
+  });
+}
+function getRouteFeatureStyle() {
+  return new Style({
+    stroke: new Stroke({
+      color: "#0d6efd",
+      width: 3,
     }),
   });
 }

@@ -49,7 +49,11 @@ export default () => {
 
     async init() {
       window.addEventListener("asset-clicked", (event) => {
-        this.selectedFlight = event.detail;
+        if (event.detail) {
+          this.selectFlight(event.detail);
+        } else {
+          this.clearSelectedFlight();
+        }
         this.flightPanelOpen = true;
       });
 
@@ -146,7 +150,7 @@ export default () => {
       dashboardService.clearSearch();
     },
 
-    selectFlight(flight) {
+    async selectFlight(flight) {
       console.info(
         `Selected flight: ${flight?.callsign?.trim() || flight?.icao24}`,
         flight,
@@ -154,11 +158,13 @@ export default () => {
       this.selectedFlight = flight;
       this.flightPanelOpen = true;
 
-      dashboardService.selectFlight(flight);
+      await dashboardService.selectFlight(flight);
     },
 
     clearSelectedFlight() {
       this.selectedFlight = null;
+      this.flighRoute = null;
+      flightMap.showFlightRoute(null);
     },
 
     scheduleFilterUpdate() {
