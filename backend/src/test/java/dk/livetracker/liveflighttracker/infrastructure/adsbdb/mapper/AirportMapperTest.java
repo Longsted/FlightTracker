@@ -26,6 +26,7 @@ class AirportMapperTest {
     assertEquals("Singapore", result.country());
     assertEquals(1.35019, result.latitude());
     assertEquals(103.994, result.longitude());
+    assertEquals("123", result.icaoCode());
   }
 
   @Test

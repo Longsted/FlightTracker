@@ -22,5 +22,6 @@ public record AdsbdbCallsignResponse(@JsonProperty("response") ResponseData resp
       Double latitude,
       Double longitude,
       String municipality,
-      String name) {}
+      String name,
+      @JsonProperty("icao_code") String icaoCode) {}
 }

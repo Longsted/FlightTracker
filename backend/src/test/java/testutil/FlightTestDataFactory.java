@@ -78,9 +78,10 @@ public class FlightTestDataFactory {
 
   public static FlightRoute createFlightRoute() {
     Airport origin =
-        new Airport("Singapore Changi Airport", "Singapore", "Singapore", 1.35019, 103.994);
+        new Airport("Singapore Changi Airport", "Singapore", "Singapore", "123", 1.35019, 103.994);
 
-    Airport destination = new Airport("Brussels Airport", "Brussels", "Belgium", 50.9014, 4.48444);
+    Airport destination =
+        new Airport("Brussels Airport", "Brussels", "Belgium", "456", 50.9014, 4.48444);
 
     return new FlightRoute("SIA304", "Singapore Airlines", origin, destination);
   }

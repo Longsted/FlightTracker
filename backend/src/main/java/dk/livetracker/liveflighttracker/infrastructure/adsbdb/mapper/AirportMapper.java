@@ -15,6 +15,7 @@ public class AirportMapper {
         airport.name(),
         airport.municipality(),
         airport.country(),
+        airport.icaoCode(),
         airport.latitude(),
         airport.longitude());
   }
