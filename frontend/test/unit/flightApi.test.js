@@ -4,6 +4,7 @@ import {
   searchFlights,
   filterFlights,
   getFlightStatus,
+  flightRoute,
 } from "../../src/dashboard/flightApi.js";
 import { API_ENDPOINTS } from "../helpers/testConstants.js";
 
@@ -161,5 +162,65 @@ describe("getFlightStatus", () => {
     // Then
     expect(result).toEqual(status);
     expect(fetch).toHaveBeenCalledWith(API_ENDPOINTS.FLIGHT_STATUS);
+  });
+});
+
+describe("flightRoute", () => {
+  it("returns flight route info when API request succeeds", async () => {
+    // Given
+    const route = {
+      origin: { longitude: 10, latitude: 55 },
+      destination: { longitude: 20, latitude: 60 },
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(route),
+      }),
+    );
+
+    // When
+    const result = await flightRoute("SAS123");
+
+    // Then
+    expect(result).toEqual(route);
+  });
+
+  it("sends callsign to the correct endpoint", async () => {
+    // Given
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({}),
+      }),
+    );
+
+    // When
+    await flightRoute("SAS123");
+
+    // Then
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/flights/flightRoute?callsign=SAS123",
+    );
+  });
+
+  it("throws an error when API request fails", async () => {
+    // Given
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        url: "/api/flights/flightRoute?callsign=SAS123",
+      }),
+    );
+
+    // When & Then
+    await expect(flightRoute("SAS123")).rejects.toThrow("HTTP error: 500");
   });
 });

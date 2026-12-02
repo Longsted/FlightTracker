@@ -6,6 +6,9 @@ async function handleResponse(response) {
       `HTTP error: ${response.status}${response.url ? ` on ${response.url}` : ""}`,
     );
   }
+  if (response.status === 204) {
+    return null;
+  }
 
   return response.json();
 }
@@ -40,5 +43,11 @@ export async function filterFlights(filters, signal) {
     signal,
   });
 
+  return handleResponse(response);
+}
+export async function flightRoute(callsign) {
+  const params = new URLSearchParams({ callsign });
+
+  const response = await fetch(`${API_BASE_URL}/flightRoute?${params}`);
   return handleResponse(response);
 }
