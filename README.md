@@ -42,6 +42,160 @@ It is responsible for presenting flight data and handling user interaction:
 - Bootstrap provides UI components and styling.
 - The frontend communicates with the backend through its REST API.
 
+## System architecture
+The diagram below shows the main runtime components and the two external data providers.
+ The E2E providers are test-only implementations of the same application interfaces.
+
+ flowchart LR
+     subgraph Frontend[Frontend - JavaScript / Alpine.js / Vite]
+         Dashboard[Flight dashboard]
+         DashboardService[Flight dashboard service]
+         FlightApi[Flight API module]
+         Map[OpenLayers map]
+         Dashboard --> DashboardService
+         DashboardService --> FlightApi
+         DashboardService --> Map
+     end
+
+     subgraph Backend[Backend - Spring Boot]
+         Controller[FlightController<br/>REST API]
+         Service[FlightService]
+         Filtering[FlightFiltering]
+         Store[InMemoryFlightDataStore]
+         Scheduler[FlightRefreshScheduler]
+         FlightProvider[FlightDataProvider]
+         RouteProvider[FlightRouteProvider]
+
+         Controller --> Service
+         Service --> Filtering
+         Service --> Store
+         Service --> FlightProvider
+         Service --> RouteProvider
+         Scheduler --> Service
+     end
+
+     OpenSkyProvider[OpenSkyFlightDataProvider]
+     OpenSkyClient[OpenSkyClient]
+     OpenSky[(OpenSky Network API)]
+     AdsbdbProvider[AdsbdbFlightRouteProvider]
+     AdsbdbClient[AdsbdbClient]
+     Adsbdb[(ADSBDB API)]
+
+     FlightProvider -. implemented by .-> OpenSkyProvider
+     OpenSkyProvider --> OpenSkyClient --> OpenSky
+     RouteProvider -. implemented by .-> AdsbdbProvider
+     AdsbdbProvider --> AdsbdbClient --> Adsbdb
+
+     FlightApi -->|HTTP /api/flights| Controller
+
+     subgraph E2ETests[Backend test source set - infrastructure/testing]
+         E2EConfig["E2ETestConfiguration<br/>e2e profile"]
+         SimFlight[SimulatedFlightDataProvider]
+         SimRoute[SimulatedAdsbdbFlightRouteProvider]
+         E2EConfig -. component scans .-> SimFlight
+         E2EConfig -. component scans .-> SimRoute
+     end
+     SimFlight -. alternative implementation .-> FlightProvider
+     SimRoute -. alternative implementation .-> RouteProvider
+
+## System seqeuence diagram: selecting a flight
+
+sequenceDiagram
+    actor User
+    participant System as Live Flight Tracker
+
+    User->>System: Open the application
+    System-->>User: Display current flights on the map
+    User->>System: Select a flight marker
+    System-->>User: Display selected flight details
+    alt Route information is available
+        System-->>User: Display origin, destination and flight route
+    else No route information is available or request fails
+        System-->>User: Zoom to the selected aircraft
+    end
+
+## Flight data update sequence
+The backend retrieves flight data when the application becomes ready
+ and then at the configured refresh interval. The provider isolates the
+  application from the external OpenSky API. Successfully retrieved
+   flights replace the in-memory snapshot; if a refresh fails,
+    the previous snapshot is retained.
+
+sequenceDiagram
+    participant Scheduler as FlightRefreshScheduler
+    participant Service as FlightService
+    participant Provider as OpenSkyFlightDataProvider
+    participant Client as OpenSkyClient
+    participant API as OpenSky Network API
+    participant Store as FlightDataStore
+
+    Scheduler->>Service: refreshFlights()
+    Service->>Provider: getCurrentFlights()
+    Provider->>Client: getCurrentStates()
+    Client->>API: Request current state vectors
+    API-->>Client: State vector response
+    Client-->>Provider: OpenSky response
+    Provider->>Provider: Decode and map state vectors
+
+    alt Refresh succeeds
+        Provider-->>Service: List of Flight objects
+        Service->>Store: updateSnapshot(flights)
+        Service->>Store: recordRefreshSuccess()
+        Service-->>Scheduler: Refresh completed
+    else Refresh fails
+        Provider-->>Service: Throw runtime exception
+        Service->>Store: recordRefreshFailure()
+        Service-->>Scheduler: Rethrow exception
+        Scheduler->>Scheduler: Log error and keep previous snapshot
+    end
+
+## Flight route retrieval sequence
+When a user selects a flight marker, the frontend requests route information using
+ the selected flight's callsign. The backend delegates the lookup through
+  FlightRouteProvider. In the normal runtime profile this is implemented by
+  AdsbdbFlightRouteProvider; under the e2e profile, the simulated provider is used instead.
+
+sequenceDiagram
+    actor User
+    participant Dashboard as flightDashboard
+    participant DashboardService as FlightDashboardService
+    participant FlightApi as flightApi
+    participant Controller as FlightController
+    participant Service as FlightService
+    participant Provider as AdsbdbFlightRouteProvider
+    participant Client as AdsbdbClient
+    participant ADSBDB as ADSBDB API
+    participant Map as flightMap
+
+    User->>Dashboard: Select flight marker
+    Dashboard->>Dashboard: Handle asset-clicked event
+    Dashboard->>DashboardService: selectFlight(flight)
+    DashboardService->>Map: showFlightRoute(null)
+    DashboardService->>FlightApi: flightRoute(callsign)
+    FlightApi->>Controller: GET /api/flights/flightRoute?callsign=...
+    Controller->>Service: flightRouteInfo(callsign)
+    Service->>Provider: getRoute(callsign)
+    Provider->>Client: getRouteInfo(callsign)
+    Client->>ADSBDB: Request route information
+    ADSBDB-->>Client: Route response
+    Client-->>Provider: ADSBDB response
+    Provider-->>Service: Optional FlightRoute
+    Service-->>Controller: Optional FlightRoute
+
+    alt Route information is available
+        Controller-->>FlightApi: HTTP 200 with FlightRoute
+        FlightApi-->>DashboardService: FlightRoute
+        DashboardService->>Map: showFlightRoute(route, flight)
+    else Route information is unavailable
+        Controller-->>FlightApi: HTTP 204 No Content
+        FlightApi-->>DashboardService: null
+        DashboardService->>Map: zoomToFlight(flight)
+    else Route request fails
+        FlightApi-->>DashboardService: Throw HTTP/network error
+        DashboardService->>Map: zoomToFlight(flight)
+    end
+
+    Map-->>User: Display route or selected aircraft
 ## Technologies
 
 | Area | Technologies |
