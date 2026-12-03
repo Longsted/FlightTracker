@@ -4,6 +4,7 @@ import FlightDashboardService from "./flightDashboardService.js";
 import leftPanelHtml from "../partials/left-panel.html?raw";
 import rightPanelHtml from "../partials/right-panel.html?raw";
 import detailsPanelHtml from "../partials/details-panel.html?raw";
+
 export default () => {
   const dashboardService = new FlightDashboardService(flightApi, flightMap);
 
@@ -16,7 +17,6 @@ export default () => {
     selectedFlight: null,
     mapInitialized: false,
     flightPanelOpen: true,
-    // Side panel visibility
     leftPanelOpen: true,
     rightPanelOpen: true,
 
@@ -26,7 +26,7 @@ export default () => {
     searchResults: [],
     searchPerformed: false,
 
-    //flight filters
+    // Flight filters
     originCountry: "",
     minAltitude: "",
     maxAltitude: "",
@@ -36,21 +36,32 @@ export default () => {
     visibleAreaOnly: false,
     filteredFlights: [],
     filtersApplied: false,
-
     filterTimeout: null,
     isRefreshing: false,
-    pollInterval: null,
 
     get displayedFlights() {
       if (this.searchPerformed) {
         return this.searchResults;
       }
-
       if (this.filtersApplied) {
         return this.filteredFlights;
       }
-
       return this.flights;
+    },
+
+    get availableCountries() {
+      return dashboardService.getAvailableCountries(this.flights);
+    },
+
+    get currentFilters() {
+      return {
+        originCountry: this.originCountry,
+        minAltitude: this.minAltitude,
+        maxAltitude: this.maxAltitude,
+        minVelocity: this.minVelocity,
+        maxVelocity: this.maxVelocity,
+        onGround: this.onGround,
+      };
     },
 
     async init() {
@@ -63,35 +74,9 @@ export default () => {
         this.flightPanelOpen = true;
       });
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          this.stopPolling();
-        } else {
-          this.refreshFlights();
-          this.startPolling();
-        }
-      });
       console.info("Flight dashboard initialized");
-
-      if (!document.hidden) {
-        this.startPolling();
-      }
+      dashboardService.startAutoRefresh(() => this.refreshFlights());
       await this.refreshFlights();
-    },
-    startPolling() {
-      this.stopPolling();
-      this.pollInterval = setInterval(() => {
-        if (!document.hidden) {
-          this.refreshFlights();
-        }
-      }, 120000);
-    },
-
-    stopPolling() {
-      if (this.pollInterval) {
-        clearInterval(this.pollInterval);
-        this.pollInterval = null;
-      }
     },
 
     async refreshFlights() {
@@ -99,7 +84,7 @@ export default () => {
         return;
       }
       this.isRefreshing = true;
-      console.groupCollapsed("refrshing flight data");
+      console.groupCollapsed("refreshing flight data");
       try {
         const result = await dashboardService.refreshFlightsWithRetry(
           this.selectedFlight,
@@ -169,30 +154,24 @@ export default () => {
 
     clearSelectedFlight() {
       this.selectedFlight = null;
-      this.flighRoute = null;
-      flightMap.showFlightRoute(null);
+      dashboardService.clearSelectedFlight();
     },
 
     scheduleFilterUpdate() {
       clearTimeout(this.filterTimeout);
 
       this.filterTimeout = setTimeout(() => {
-        this.applyFilters();
+        void this.applyFilters();
       }, 300);
     },
 
     async applyFilters() {
-      const filters = {
-        originCountry: this.originCountry,
-        minAltitude: this.minAltitude,
-        maxAltitude: this.maxAltitude,
-        minVelocity: this.minVelocity,
-        maxVelocity: this.maxVelocity,
-        onGround: this.onGround === "" ? "" : this.onGround === "true",
-      };
-
+      clearTimeout(this.filterTimeout);
+      this.filterTimeout = null;
       try {
-        const results = await dashboardService.filterFlights(filters);
+        const results = await dashboardService.filterFlights(
+          this.currentFilters,
+        );
 
         if (results !== null) {
           this.filteredFlights = results;
@@ -202,10 +181,8 @@ export default () => {
         console.error("Failed to filter flights", error);
       }
     },
-    clearFilters() {
-      clearTimeout(this.filterTimeout);
-      this.filterTimeout = null;
 
+    clearFilters() {
       this.originCountry = "";
       this.minAltitude = "";
       this.maxAltitude = "";
@@ -217,15 +194,6 @@ export default () => {
       this.filtersApplied = false;
 
       dashboardService.clearFilters();
-    },
-    get availableCountries() {
-      return [
-        ...new Set(
-          this.flights
-            .map((flight) => flight.originCountry)
-            .filter((country) => country),
-        ),
-      ].sort();
     },
   };
 };
