@@ -107,12 +107,21 @@ export function getRouteFeatureStyle() {
   });
 }
 function getColoredSvgUrl(color) {
-  if (!coloredSvgCache.has(color)) {
-    const coloredSvg = airplaneSvg.replace(DEFAULT_PRIMARY_COLOR, color);
-    const svgUrl = `data:image/svg+xml,${encodeURIComponent(coloredSvg)}`;
+  const roundedColor = Array.isArray(color)
+    ? formatRgb(roundRgbColor(color))
+    : color;
 
-    coloredSvgCache.set(color, svgUrl);
+  let svgUrl = coloredSvgCache.get(roundedColor);
+
+  if (svgUrl === undefined) {
+    const coloredSvg = airplaneSvg.replace(DEFAULT_PRIMARY_COLOR, roundedColor);
+
+    svgUrl = `data:image/svg+xml,${encodeURIComponent(coloredSvg)}`;
+    coloredSvgCache.set(roundedColor, svgUrl);
   }
 
-  return coloredSvgCache.get(color);
+  return svgUrl;
+}
+function roundRgbColor(color) {
+  return color.map((value) => Math.min(255, Math.round(value / 50) * 50));
 }
