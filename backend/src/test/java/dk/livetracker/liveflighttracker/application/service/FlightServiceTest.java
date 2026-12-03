@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static testutil.FlightTestDataFactory.*;
 
+import dk.livetracker.liveflighttracker.application.dto.FlightDataSnapshot;
 import dk.livetracker.liveflighttracker.application.dto.FlightDataStatus;
 import dk.livetracker.liveflighttracker.application.dto.FlightFilter;
 import dk.livetracker.liveflighttracker.application.filter.FlightFiltering;
@@ -39,20 +40,25 @@ class FlightServiceTest {
     service = new FlightService(provider, snapshotStore, flightFiltering, flightRouteProvider);
   }
 
+  private void givenSnapshot(List<Flight> flights) {
+    when(snapshotStore.getState())
+        .thenReturn(new FlightDataSnapshot(flights, FlightDataStatus.initial()));
+  }
+
   @Test
   void getCurrentFlightsReturnsFlightsFromSnapshot() {
     // Given
     Flight flight = createFlight(10.0, 56.0);
     List<Flight> expectedFlights = List.of(flight);
 
-    when(snapshotStore.getSnapshot()).thenReturn(expectedFlights);
+    givenSnapshot(expectedFlights);
 
     // When
     List<Flight> actualFlights = service.getCurrentFlights();
 
     // Then
     assertEquals(expectedFlights, actualFlights);
-    verify(snapshotStore).getSnapshot();
+    verify(snapshotStore).getState();
   }
 
   @Test
@@ -63,8 +69,7 @@ class FlightServiceTest {
     Flight invalidLongitude = createFlight(181.0, 56.0);
     Flight invalidLatitude = createFlight(10.0, 91.0);
 
-    when(snapshotStore.getSnapshot())
-        .thenReturn(List.of(validFlight, missingPosition, invalidLongitude, invalidLatitude));
+    givenSnapshot(List.of(validFlight, missingPosition, invalidLongitude, invalidLatitude));
 
     // When
     List<Flight> actualFlights = service.getCurrentFlights();
@@ -85,7 +90,6 @@ class FlightServiceTest {
     // Then
     verify(provider).getCurrentFlights();
     verify(snapshotStore).updateSnapshot(flights);
-    verify(snapshotStore).recordRefreshSuccess();
     verify(snapshotStore, never()).recordRefreshFailure();
   }
 
@@ -99,14 +103,13 @@ class FlightServiceTest {
 
     verify(snapshotStore).recordRefreshFailure();
     verify(snapshotStore, never()).updateSnapshot(anyList());
-    verify(snapshotStore, never()).recordRefreshSuccess();
   }
 
   @Test
   void searchFlightsTrimsAndMatchesCallsignCaseInsensitively() {
     // Given
     Flight flight = createFlightWithIdentifiers("abc123", "SAS123");
-    when(snapshotStore.getSnapshot()).thenReturn(List.of(flight));
+    givenSnapshot(List.of(flight));
 
     // When
     List<Flight> result = service.searchFlights("  sas  ");
@@ -119,7 +122,7 @@ class FlightServiceTest {
   void searchFlightsMatchesIcao24() {
     // Given
     Flight flight = createFlightWithIdentifiers("4acb58", "SAS123");
-    when(snapshotStore.getSnapshot()).thenReturn(List.of(flight));
+    givenSnapshot(List.of(flight));
 
     // When
     List<Flight> result = service.searchFlights("4ACB");
@@ -132,11 +135,9 @@ class FlightServiceTest {
   void searchFlightsHandlesMissingIdentifiers() {
     // Given
     Flight flightWithMissingCallsign = createFlightWithIdentifiers("4acb58", null);
-
     Flight flightWithMissingIcao24 = createFlightWithIdentifiers(null, "KLM123");
 
-    when(snapshotStore.getSnapshot())
-        .thenReturn(List.of(flightWithMissingCallsign, flightWithMissingIcao24));
+    givenSnapshot(List.of(flightWithMissingCallsign, flightWithMissingIcao24));
 
     // When
     List<Flight> result = service.searchFlights("4acb");
@@ -149,7 +150,7 @@ class FlightServiceTest {
   void searchFlightsReturnsEmptyWhenNoMatchOrQueryIsBlank() {
     // Given
     Flight flight = createFlightWithIdentifiers("abc123", "SAS123");
-    when(snapshotStore.getSnapshot()).thenReturn(List.of(flight));
+    givenSnapshot(List.of(flight));
 
     // When & Then
     assertTrue(service.searchFlights("NOTFOUND").isEmpty());
@@ -170,7 +171,7 @@ class FlightServiceTest {
     List<Flight> snapshot = List.of(validFlight, invalidFlight);
     List<Flight> expectedFlights = List.of(validFlight);
 
-    when(snapshotStore.getSnapshot()).thenReturn(snapshot);
+    givenSnapshot(snapshot);
     when(flightFiltering.filter(expectedFlights, filter)).thenReturn(expectedFlights);
 
     // When
@@ -178,7 +179,7 @@ class FlightServiceTest {
 
     // Then
     assertEquals(expectedFlights, result);
-    verify(snapshotStore).getSnapshot();
+    verify(snapshotStore).getState();
     verify(flightFiltering).filter(expectedFlights, filter);
   }
 
@@ -189,14 +190,14 @@ class FlightServiceTest {
         new FlightDataStatus(
             true, Instant.parse("2026-11-17T12:00:00Z"), Instant.parse("2026-11-17T12:00:00Z"));
 
-    when(snapshotStore.getStatus()).thenReturn(expectedStatus);
+    when(snapshotStore.getState()).thenReturn(new FlightDataSnapshot(List.of(), expectedStatus));
 
     // When
     FlightDataStatus actualStatus = service.getFlightDataStatus();
 
     // Then
     assertEquals(expectedStatus, actualStatus);
-    verify(snapshotStore).getStatus();
+    verify(snapshotStore).getState();
   }
 
   @Test

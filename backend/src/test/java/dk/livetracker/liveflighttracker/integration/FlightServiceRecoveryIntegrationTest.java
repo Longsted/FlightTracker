@@ -43,22 +43,22 @@ public class FlightServiceRecoveryIntegrationTest {
     flightService.refreshFlights();
 
     // Then
-    assertEquals(List.of(initialFlight), flightDataStore.getSnapshot());
-    assertTrue(flightDataStore.getStatus().available());
+    assertEquals(List.of(initialFlight), flightDataStore.getState().flights());
+    assertTrue(flightDataStore.getState().status().available());
 
     // When - Provider fails
     assertThrows(FlightDataProviderException.class, () -> flightService.refreshFlights());
 
     // Then - Previous snapshot is preserved
-    assertEquals(List.of(initialFlight), flightDataStore.getSnapshot());
-    assertFalse(flightDataStore.getStatus().available());
+    assertEquals(List.of(initialFlight), flightDataStore.getState().flights());
+    assertFalse(flightDataStore.getState().status().available());
 
     // When - Provider becomes available again
     flightService.refreshFlights();
 
     // Then - Snapshot is updated with new flight data
-    assertEquals(List.of(recoveredFlight), flightDataStore.getSnapshot());
-    assertTrue(flightDataStore.getStatus().available());
+    assertEquals(List.of(recoveredFlight), flightDataStore.getState().flights());
+    assertTrue(flightDataStore.getState().status().available());
 
     verify(flightDataProvider, times(3)).getCurrentFlights();
   }
