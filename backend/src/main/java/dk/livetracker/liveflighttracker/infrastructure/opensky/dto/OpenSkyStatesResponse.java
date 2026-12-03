@@ -7,23 +7,16 @@ import java.util.List;
 
 public record OpenSkyStatesResponse(long time, @JsonProperty("states") List<List<Object>> states) {
   public OpenSkyStatesResponse {
-    if (states != null) {
-      List<List<Object>> copiedStates = new ArrayList<>();
-
-      for (List<Object> state : states) {
-        if (state == null) {
-          copiedStates.add(null);
-        } else {
-          copiedStates.add(Collections.unmodifiableList(new ArrayList<>(state)));
-        }
-      }
-
-      states = Collections.unmodifiableList(copiedStates);
-    }
+    states = immutableCopy(states);
   }
 
   @Override
   public List<List<Object>> states() {
+
+    return immutableCopy(states);
+  }
+
+  private static List<List<Object>> immutableCopy(List<List<Object>> states) {
     if (states == null) {
       return null;
     }
@@ -31,11 +24,7 @@ public record OpenSkyStatesResponse(long time, @JsonProperty("states") List<List
     List<List<Object>> copiedStates = new ArrayList<>();
 
     for (List<Object> state : states) {
-      if (state == null) {
-        copiedStates.add(null);
-      } else {
-        copiedStates.add(Collections.unmodifiableList(new ArrayList<>(state)));
-      }
+      copiedStates.add(state == null ? null : Collections.unmodifiableList(new ArrayList<>(state)));
     }
 
     return Collections.unmodifiableList(copiedStates);

@@ -58,6 +58,7 @@ public class AdsbdbClient {
     return response;
   }
 
+  // retained for future potential use
   public AdsbdbFlightOnlineResponse getStatus() {
 
     AdsbdbFlightOnlineResponse response;
