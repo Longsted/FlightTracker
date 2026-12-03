@@ -61,23 +61,31 @@ export default () => {
         minVelocity: this.minVelocity,
         maxVelocity: this.maxVelocity,
         onGround: this.onGround,
+          visibleAreaOnly: this.visibleAreaOnly,
       };
     },
 
     async init() {
-      window.addEventListener("asset-clicked", (event) => {
-        if (event.detail) {
-          this.selectFlight(event.detail);
-        } else {
-          this.clearSelectedFlight();
-        }
-        this.flightPanelOpen = true;
-      });
+        this.assetClickHandler = (event) => {
+            if (event.detail) {
+                this.selectFlight(event.detail);
+            } else {
+                this.clearSelectedFlight();
+            }
+            this.flightPanelOpen = true;
+        };
+
+      window.addEventListener("asset-clicked", this.assetClickHandler)
 
       console.info("Flight dashboard initialized");
       dashboardService.startAutoRefresh(() => this.refreshFlights());
       await this.refreshFlights();
     },
+      destroy() {
+          window.removeEventListener("asset-clicked", this.assetClickHandler);
+          clearTimeout(this.filterTimeout);
+          dashboardService.stopAutoRefresh();
+      },
 
     async refreshFlights() {
       if (this.isRefreshing) {
@@ -189,6 +197,7 @@ export default () => {
       this.minVelocity = "";
       this.maxVelocity = "";
       this.onGround = "";
+
       this.visibleAreaOnly = false;
       this.filteredFlights = [];
       this.filtersApplied = false;
