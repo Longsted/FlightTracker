@@ -1,3 +1,4 @@
+const DEFAULT_POLL_INTERVAL_MS = 90_000;
 export default class FlightDashboardService {
   constructor(flightApi, flightMap) {
     this.flightApi = flightApi;
@@ -7,7 +8,7 @@ export default class FlightDashboardService {
     this.visibilityHandler = null;
   }
 
-  startAutoRefresh(onRefresh, intervalMs = 120000) {
+  startAutoRefresh(onRefresh, intervalMs = DEFAULT_POLL_INTERVAL_MS) {
     this.stopAutoRefresh();
 
     const startTimer = () => {
@@ -94,7 +95,7 @@ export default class FlightDashboardService {
   }
 
   async refreshFlightsWithRetry(selectedFlight, mapInitialized) {
-    const retryDelays = [5000, 10000, 15000];
+    const retryDelays = [5000, 10000, 15000, 20000, 30000];
 
     for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
       try {
@@ -165,7 +166,7 @@ export default class FlightDashboardService {
   }
 
   async getFlightRoute(callsign) {
-    return this.flightApi.flightRoute(callsign);
+    return this.flightApi.getFlightRoute(callsign);
   }
 
   clearFilters() {

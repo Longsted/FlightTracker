@@ -22,7 +22,7 @@ describe("flightDashboardService", () => {
       getFlightStatus: vi.fn(),
       searchFlights: vi.fn(),
       filterFlights: vi.fn(),
-      flightRoute: vi.fn(),
+      getFlightRoute: vi.fn(),
     };
 
     flightApi.getFlightStatus.mockResolvedValue({
@@ -209,10 +209,12 @@ describe("flightDashboardService", () => {
       await vi.advanceTimersByTimeAsync(5000);
       await vi.advanceTimersByTimeAsync(10000);
       await vi.advanceTimersByTimeAsync(15000);
+      await vi.advanceTimersByTimeAsync(20000);
+      await vi.advanceTimersByTimeAsync(30000);
 
       await rejectionAssertion;
 
-      expect(refreshSpy).toHaveBeenCalledTimes(4);
+      expect(refreshSpy).toHaveBeenCalledTimes(6);
     });
   });
 
@@ -403,13 +405,13 @@ describe("flightDashboardService", () => {
 
     it("shows the route with the selected flight", async () => {
       // Given
-      flightApi.flightRoute.mockResolvedValue(route);
+      flightApi.getFlightRoute.mockResolvedValue(route);
 
       // When
       await service.selectFlight(flight1);
 
       // Then
-      expect(flightApi.flightRoute).toHaveBeenCalledWith("SAS123");
+      expect(flightApi.getFlightRoute).toHaveBeenCalledWith("SAS123");
 
       expect(flightMap.showFlightRoute).toHaveBeenNthCalledWith(1, null);
       expect(flightMap.showFlightRoute).toHaveBeenNthCalledWith(
@@ -423,7 +425,7 @@ describe("flightDashboardService", () => {
 
     it("zooms to the flight when no route is found", async () => {
       // Given
-      flightApi.flightRoute.mockResolvedValue(null);
+      flightApi.getFlightRoute.mockResolvedValue(null);
 
       // When
       await service.selectFlight(flight1);
@@ -436,7 +438,7 @@ describe("flightDashboardService", () => {
     it("zooms to the flight when the route request fails", async () => {
       // Given
       vi.spyOn(console, "warn").mockImplementation(() => {});
-      flightApi.flightRoute.mockRejectedValue(new Error("API unavailable"));
+      flightApi.getFlightRoute.mockRejectedValue(new Error("API unavailable"));
 
       // When
       await service.selectFlight(flight1);

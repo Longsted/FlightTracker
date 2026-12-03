@@ -1,79 +1,80 @@
 ﻿<!doctype html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <title>Live Flight Tracker</title>
-</head>
-<body>
-<div id="app">
-    <div class="tracker-app" x-data="flightDashboard">
+  </head>
+  <body>
+    <div id="app">
+      <div class="tracker-app" x-data="flightDashboard">
         <header class="app-header">
-            <div
-                    class="container-fluid d-flex align-items-center justify-content-between gap-3"
-            >
-                <div>
-                    <h1 class="h4 mb-0">Live Flight Tracker</h1>
-                    <p
-                            class="small text-body-secondary mb-0 mt-1"
-                            x-text="statusMessage"
-                    ></p>
-                </div>
+          <div
+            class="container-fluid d-flex align-items-center justify-content-between gap-3"
+          >
+            <div>
+              <h1 class="h4 mb-0">Live Flight Tracker</h1>
+              <p
+                class="small text-body-secondary mb-0 mt-1"
+                x-text="statusMessage"
+              ></p>
             </div>
+          </div>
         </header>
 
         <main class="tracker-main">
-            <div
-                    class="workspace"
-                    :class="{
+          <div
+            class="workspace"
+            :class="{
                 'left-panel-closed': !leftPanelOpen,
                 'right-panel-closed': !rightPanelOpen
             }"
-            >
-                <!--left panel -->
-                <div style="display: contents" x-html="leftPanelHtml"></div>
+          >
+            <!--left panel -->
+            <div style="display: contents" x-html="leftPanelHtml"></div>
 
-                <!-- Main map area. Keep #flight-map as the OpenLayers target. -->
-                <section class="map-workspace">
-                    <div class="map-toolbar">
-                        <div class="map-toolbar-start">
-                            <button
-                                    type="button"
-                                    class="icon-button panel-open-button"
-                                    x-show="!leftPanelOpen"
-                                    @click="leftPanelOpen = true"
-                                    title="Show flight list"
-                            >
-                                &rsaquo;
-                            </button>
-                            <h2 class="h6 mb-0">Flight map</h2>
-                        </div>
-                        <button
-                                type="button"
-                                class="icon-button panel-open-button"
-                                x-show="!rightPanelOpen"
-                                @click="rightPanelOpen = true"
-                                title="Show map information"
-                        >
-                            &lsaquo; <!--represents: < -->
-                        </button>
-                    </div>
+            <!-- Main map area. Keep #flight-map as the OpenLayers target. -->
+            <section class="map-workspace">
+              <div class="map-toolbar">
+                <div class="map-toolbar-start">
+                  <button
+                    type="button"
+                    class="icon-button panel-open-button"
+                    x-show="!leftPanelOpen"
+                    @click="leftPanelOpen = true"
+                    title="Show flight list"
+                  >
+                    &rsaquo;
+                  </button>
+                  <h2 class="h6 mb-0">Flight map</h2>
+                </div>
+                <button
+                  type="button"
+                  class="icon-button panel-open-button"
+                  x-show="!rightPanelOpen"
+                  @click="rightPanelOpen = true"
+                  title="Show map information"
+                >
+                  &lsaquo;
+                  <!--represents: < -->
+                </button>
+              </div>
 
-                    <div class="map-container">
-                        <div id="flight-map" class="flight-map"></div>
-                    </div>
-                </section>
+              <div class="map-container">
+                <div id="flight-map" class="flight-map"></div>
+              </div>
+            </section>
 
-                <!--Right panel -->
-                <div style="display: contents" x-html="rightPanelHtml"></div>
-            </div>
-            <!-- Selected flight details -->
-            <div style="display: contents" x-html="detailsPanelHtml"></div>
+            <!--Right panel -->
+            <div style="display: contents" x-html="rightPanelHtml"></div>
+          </div>
+          <!-- Selected flight details -->
+          <div style="display: contents" x-html="detailsPanelHtml"></div>
         </main>
+      </div>
     </div>
-</div>
 
-<script type="module" src="/src/main.js"></script>
-</body>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
