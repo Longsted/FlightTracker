@@ -1,0 +1,145 @@
+<!-- Selected flight details span the full dashboard width. -->
+<section class="details-panel">
+  <div class="details-heading">
+    <div>
+      <h2 class="h6 mb-1">Flight details</h2>
+      <p class="small text-body-secondary mb-0" x-show="!selectedFlight">
+        Select an aircraft on the map or in the flight list.
+      </p>
+      <p class="small text-body-secondary mb-0" x-show="selectedFlight">
+        Selected aircraft:
+        <strong
+          x-text="selectedFlight?.callsign?.trim() || selectedFlight?.icao24"
+        ></strong>
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      x-show="selectedFlight"
+      @click="clearSelectedFlight()"
+    >
+      Clear selection
+    </button>
+  </div>
+
+  <div class="details-content" x-cloak x-show="selectedFlight">
+    <div class="detail-group">
+      <h3>Aircraft</h3>
+      <dl>
+        <div class="detail-item">
+          <dt>Callsign</dt>
+          <dd
+            data-testid="flight-callsign"
+            x-text="selectedFlight?.callsign?.trim() || 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>ICAO24</dt>
+          <dd
+            data-testid="flight-icao24"
+            x-text="selectedFlight?.icao24 || 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Origin country</dt>
+          <dd
+            data-testid="flight-origin-country"
+            x-text="selectedFlight?.originCountry || 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Status</dt>
+          <dd
+            data-testid="flight-status"
+            x-text="selectedFlight?.onGround ? 'On ground' : 'In flight'"
+          ></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="detail-group">
+      <h3>Flight conditions</h3>
+      <dl>
+        <div class="detail-item">
+          <dt>Altitude</dt>
+          <dd
+            data-testid="flight-altitude"
+            x-text="selectedFlight?.barometricAltitude != null
+                                        ? Math.round(selectedFlight.barometricAltitude).toLocaleString('da-DK') + ' m'
+                                        : 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Ground speed</dt>
+          <dd
+            data-testid="flight-ground-speed"
+            x-text="selectedFlight?.velocity != null
+                                        ? selectedFlight.velocity + ' m/s'
+                                        : 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Track</dt>
+          <dd
+            data-testid="flight-track"
+            x-text="selectedFlight?.heading != null
+                                        ? selectedFlight.heading + '°'
+                                        : 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Vertical speed</dt>
+          <dd
+            data-testid="flight-vertical-speed"
+            x-text="selectedFlight?.verticalRate != null
+                                        ? selectedFlight.verticalRate + ' m/s'
+                                        : 'Unavailable'"
+          ></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="detail-group">
+      <h3>Position</h3>
+      <dl>
+        <div class="detail-item">
+          <dt>Longitude</dt>
+          <dd
+            data-testid="flight-longitude"
+            x-text="selectedFlight?.longitude ?? 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Latitude</dt>
+          <dd
+            data-testid="flight-latitude"
+            x-text="selectedFlight?.latitude ?? 'Unavailable'"
+          ></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="detail-group">
+      <h3>Data timestamps</h3>
+      <dl>
+        <div class="detail-item">
+          <dt>Time position</dt>
+          <dd
+            x-text="selectedFlight?.timePosition
+                                    ? new Date(selectedFlight.timePosition).toLocaleString('da-DK')
+                                    : 'Unavailable'"
+          ></dd>
+        </div>
+        <div class="detail-item">
+          <dt>Last contact</dt>
+          <dd
+            x-text="selectedFlight?.lastContact
+                                    ? new Date(selectedFlight.lastContact).toLocaleString('da-DK')
+                                    : 'Unavailable'"
+          ></dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>

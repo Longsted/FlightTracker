@@ -1,0 +1,190 @@
+<!-- Left panel: flight list and search -->
+<aside class="side-panel flight-list-panel" x-cloak x-show="leftPanelOpen">
+  <div class="panel-heading">
+    <div>
+      <h2 class="h6 mb-1">Flights</h2>
+    </div>
+    <button
+      type="button"
+      class="icon-button panel-close-button"
+      @click="leftPanelOpen = false"
+      title="Hide flight list"
+    >
+      &lsaquo;
+    </button>
+  </div>
+
+  <form class="flight-search" @submit.prevent="searchFlights()">
+    <label class="visually-hidden" for="flight-search">Search flights</label>
+    <input
+      id="flight-search"
+      type="search"
+      class="form-control"
+      placeholder="Callsign or ICAO24"
+      x-model="searchQuery"
+    />
+    <button type="submit" class="btn btn-primary">Search</button>
+    <button
+      type="button"
+      class="btn btn-outline-secondary clear-search-button"
+      x-show="searchPerformed || searchQuery"
+      @click="clearSearch()"
+      title="Clear search"
+    >
+      Clear search
+    </button>
+  </form>
+
+  <!-- Flight filters -->
+  <div class="flight-filters">
+    <div class="d-flex justify-content-between align-items-center">
+      <h6 class="mb-2">Filters</h6>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        @click="clearFilters()"
+      >
+        Clear filters
+      </button>
+    </div>
+
+    <!-- Origin country -->
+    <div class="mb-2">
+      <label for="originCountry" class="form-label"> Origin country </label>
+      <select
+        id="originCountry"
+        class="form-select form-select-sm"
+        x-model="originCountry"
+        @change="applyFilters()"
+      >
+        <option value="">All countries</option>
+        <template x-for="country in availableCountries" :key="country">
+          <option :value="country" x-text="country"></option>
+        </template>
+      </select>
+    </div>
+
+    <!-- Altitude -->
+    <div class="mb-2">
+      <label class="form-label">Altitude (m)</label>
+      <div class="row g-2">
+        <div class="col">
+          <input
+            type="number"
+            class="form-control form-control-sm"
+            x-model="minAltitude"
+            @input="scheduleFilterUpdate()"
+            placeholder="Min"
+          />
+        </div>
+        <div class="col">
+          <input
+            type="number"
+            class="form-control form-control-sm"
+            x-model="maxAltitude"
+            @input="scheduleFilterUpdate()"
+            placeholder="Max"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Velocity -->
+    <div class="mb-2">
+      <label class="form-label">Velocity (m/s)</label>
+      <div class="row g-2">
+        <div class="col">
+          <input
+            type="number"
+            class="form-control form-control-sm"
+            x-model="minVelocity"
+            @input="scheduleFilterUpdate()"
+            placeholder="Min"
+          />
+        </div>
+        <div class="col">
+          <input
+            type="number"
+            class="form-control form-control-sm"
+            x-model="maxVelocity"
+            @input="scheduleFilterUpdate()"
+            placeholder="Max"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Flight status -->
+    <div class="mb-2">
+      <label for="onGround" class="form-label"> Flight status </label>
+      <select
+        id="onGround"
+        class="form-select form-select-sm"
+        x-model="onGround"
+        @change="applyFilters()"
+      >
+        <option value="">All flights</option>
+        <option value="false">Airborne</option>
+        <option value="true">On ground</option>
+      </select>
+    </div>
+  </div>
+
+  <div
+    class="flight-list-meta small text-body-secondary"
+    x-show="searchPerformed"
+  >
+    <span x-text="searchResults.length"></span> search results
+  </div>
+
+  <div class="flight-list">
+    <!-- No search results -->
+    <template x-if="searchPerformed && displayedFlights.length === 0">
+      <p class="empty-state small">No matching flights found.</p>
+    </template>
+
+    <!-- No filter results -->
+    <template
+      x-if="!searchPerformed && filtersApplied && displayedFlights.length === 0"
+    >
+      <p class="empty-state small">No flights match the selected filters.</p>
+    </template>
+
+    <!-- No flights available -->
+    <template
+      x-if="!searchPerformed && !filtersApplied && displayedFlights.length === 0"
+    >
+      <p class="empty-state small">No flights currently available.</p>
+    </template>
+
+    <template x-for="flight in displayedFlights" :key="flight.icao24">
+      <button
+        type="button"
+        class="flight-list-item"
+        :class="{ 'is-selected': selectedFlight?.icao24 === flight.icao24 }"
+        @click="selectFlight(flight)"
+      >
+        <span class="flight-list-main">
+          <span
+            class="flight-callsign"
+            x-text="flight.callsign?.trim() || 'Unknown callsign'"
+          ></span>
+          <span class="flight-icao" x-text="flight.icao24"></span>
+        </span>
+
+        <span class="flight-list-side">
+          <span
+            class="flight-altitude"
+            x-text="flight.barometricAltitude != null
+                        ? Math.round(flight.barometricAltitude).toLocaleString('da-DK') + ' m'
+                        : '—'"
+          ></span>
+          <span
+            class="flight-state"
+            x-text="flight.onGround ? 'On ground' : 'In flight'"
+          ></span>
+        </span>
+      </button>
+    </template>
+  </div>
+</aside>

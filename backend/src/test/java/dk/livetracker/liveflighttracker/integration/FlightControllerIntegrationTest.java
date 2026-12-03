@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static testutil.FlightTestDataFactory.createFlightRoute;
 
+import dk.livetracker.liveflighttracker.application.dto.FlightDataSnapshot;
 import dk.livetracker.liveflighttracker.application.dto.FlightDataStatus;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataProvider;
 import dk.livetracker.liveflighttracker.application.interfaces.FlightDataStore;
@@ -45,8 +46,10 @@ class FlightControllerIntegrationTest {
     Flight validFlight = FlightTestDataFactory.createSingleFlight();
     Flight invalidFlight = FlightTestDataFactory.createFlight(181.0, 56.2639);
 
-    when(snapshotStore.getSnapshot()).thenReturn(List.of(validFlight, invalidFlight));
-
+    when(snapshotStore.getState())
+        .thenReturn(
+            new FlightDataSnapshot(
+                List.of(validFlight, invalidFlight), FlightDataStatus.initial()));
     // When
     mockMvc
         .perform(get(BASE_URI))
@@ -58,8 +61,8 @@ class FlightControllerIntegrationTest {
   @Test
   void getFlightsReturnsEmptyListWhenSnapshotIsEmpty() throws Exception {
     // Given
-    when(snapshotStore.getSnapshot()).thenReturn(List.of());
-
+    when(snapshotStore.getState())
+        .thenReturn(new FlightDataSnapshot(List.of(), FlightDataStatus.initial()));
     // When
     mockMvc
         .perform(get(BASE_URI))
@@ -73,8 +76,8 @@ class FlightControllerIntegrationTest {
     // Given
     Flight flight = FlightTestDataFactory.createFlight();
 
-    when(snapshotStore.getSnapshot()).thenReturn(List.of(flight));
-
+    when(snapshotStore.getState())
+        .thenReturn(new FlightDataSnapshot(List.of(flight), FlightDataStatus.initial()));
     // When
     mockMvc
         .perform(get(SEARCH_ENDPOINT).param("query", "SAS"))
@@ -88,8 +91,8 @@ class FlightControllerIntegrationTest {
     // Given
     Flight flight = FlightTestDataFactory.createFlight();
 
-    when(snapshotStore.getSnapshot()).thenReturn(List.of(flight));
-
+    when(snapshotStore.getState())
+        .thenReturn(new FlightDataSnapshot(List.of(flight), FlightDataStatus.initial()));
     // When
     mockMvc
         .perform(get(SEARCH_ENDPOINT).param("query", "NOTFOUND"))
@@ -110,9 +113,10 @@ class FlightControllerIntegrationTest {
     Flight wrongAltitude =
         FlightTestDataFactory.createFlight("Denmark", 20000.0, 250.0, false, 10.7522, 56.2639);
 
-    when(snapshotStore.getSnapshot())
-        .thenReturn(List.of(matchingFlight, wrongCountry, wrongAltitude));
-
+    when(snapshotStore.getState())
+        .thenReturn(
+            new FlightDataSnapshot(
+                List.of(matchingFlight, wrongCountry, wrongAltitude), FlightDataStatus.initial()));
     // When
     mockMvc
         .perform(
@@ -146,8 +150,7 @@ class FlightControllerIntegrationTest {
 
     FlightDataStatus expectedStatus = new FlightDataStatus(true, timestamp, timestamp);
 
-    when(snapshotStore.getStatus()).thenReturn(expectedStatus);
-
+    when(snapshotStore.getState()).thenReturn(new FlightDataSnapshot(List.of(), expectedStatus));
     // When
     mockMvc
         .perform(get(STATUS_ENDPOINT))

@@ -7,11 +7,13 @@ import VectorSource from "ol/source/Vector";
 import Feature from "ol/Feature";
 import Point from "ol/geom/Point";
 import { fromLonLat } from "ol/proj";
-import { Icon, Style, Circle, Fill, Stroke } from "ol/style";
 import LineString from "ol/geom/LineString";
-import airplaneSvg from "../assets/airplane.svg?raw";
 import Attribution from "ol/control/Attribution";
-import { getAltitudeColor, headingToRadians } from "./flightStyle.js";
+import {
+  getFlightFeatureStyle,
+  getRouteFeatureStyle,
+  getAirportFeatureStyle,
+} from "./flightStyle.js";
 
 let flightSource;
 let routeSource;
@@ -25,9 +27,10 @@ let previousView = null;
 const MAP_CENTER = [10.5, 56.0];
 const MAP_INITIAL_ZOOM = 6;
 const SEARCH_ZOOM = 9;
+const ROUTE_MAX_ZOOM = 8;
+const ROUTE_FIT_PADDING = [60, 60, 60, 60];
 
-const AIRCRAFT_ICON_SCALE = 0.7;
-const AIRCRAFT_ICON_ANCHOR = [0.5, 0.5];
+const MAP_ANIMATION_DURATION_MS = 500;
 
 function createFlightFeature(flight) {
   const feature = new Feature({
@@ -36,7 +39,7 @@ function createFlightFeature(flight) {
 
   feature.setId(flight.icao24);
   feature.set("flight", flight);
-  feature.setStyle(getFeatureStyle(flight));
+  feature.setStyle(getFlightFeatureStyle(flight));
 
   return feature;
 }
@@ -46,7 +49,7 @@ function createAirportFeature(airport) {
   });
   feature.setId(airport.icaoCode);
   feature.set("airport", airport);
-  feature.setStyle(getAirportFeatureStyle(airport));
+  feature.setStyle(getAirportFeatureStyle());
   return feature;
 }
 function createRouteFeature(origin, flight, destination) {
@@ -150,7 +153,7 @@ export function updateFlights(flights) {
       }
 
       existingFeature.set("flight", flight);
-      existingFeature.setStyle(getFeatureStyle(flight));
+      existingFeature.setStyle(getFlightFeatureStyle(flight));
     } else {
       newFeatures.push(createFlightFeature(flight));
     }
@@ -206,7 +209,7 @@ export function clearFlightHighlights() {
     view.animate({
       center: previousView.center,
       zoom: previousView.zoom,
-      duration: 500,
+      duration: MAP_ANIMATION_DURATION_MS,
     });
 
     previousView = null;
@@ -221,7 +224,7 @@ export function zoomToFlight(flight) {
   map.getView().animate({
     center: fromLonLat([flight.longitude, flight.latitude]),
     zoom: Math.max(map.getView().getZoom(), SEARCH_ZOOM),
-    duration: 500,
+    duration: MAP_ANIMATION_DURATION_MS,
   });
 }
 
@@ -253,9 +256,9 @@ export function showFlightRoute(route, flight) {
 
   const extent = routeSource.getExtent();
   map.getView().fit(extent, {
-    padding: [60, 60, 60, 60],
-    duration: 500,
-    maxZoom: 8,
+    padding: ROUTE_FIT_PADDING,
+    duration: MAP_ANIMATION_DURATION_MS,
+    maxZoom: ROUTE_MAX_ZOOM,
   });
 }
 
@@ -277,7 +280,7 @@ function applyVisibilityRules() {
 
     const opacity = isVisible ? 1 : 0;
 
-    feature.setStyle(getFeatureStyle(flight, opacity));
+    feature.setStyle(getFlightFeatureStyle(flight, opacity));
   });
 }
 export function filterFlights(icao24s) {
@@ -293,7 +296,6 @@ function updateActiveRoute(flights) {
   if (!activeRoute || !routeSource) {
     return;
   }
-
   const flight = flights.find((flight) => flight.icao24 === activeRoute.icao24);
 
   if (!flight) {
@@ -329,42 +331,4 @@ export function clearFlightFilters() {
 
   filteredIds = null;
   applyVisibilityRules();
-}
-
-function getFeatureStyle(flight, opacity = 1) {
-  const color = getAltitudeColor(flight);
-  const coloredSvg = airplaneSvg.replace("#0d6efd", color);
-  const svgUrl = `data:image/svg+xml,${encodeURIComponent(coloredSvg)}`;
-
-  return new Style({
-    image: new Icon({
-      src: svgUrl,
-      anchor: AIRCRAFT_ICON_ANCHOR,
-      rotation: headingToRadians(flight.heading),
-      scale: AIRCRAFT_ICON_SCALE,
-      opacity,
-    }),
-  });
-}
-function getAirportFeatureStyle() {
-  return new Style({
-    image: new Circle({
-      radius: 7,
-      fill: new Fill({
-        color: "rgba(13, 110, 253, 0.75)",
-      }),
-      stroke: new Stroke({
-        color: "rgba(255, 255, 255, 0.85)",
-        width: 2,
-      }),
-    }),
-  });
-}
-function getRouteFeatureStyle() {
-  return new Style({
-    stroke: new Stroke({
-      color: "#0d6efd",
-      width: 3,
-    }),
-  });
 }

@@ -39,7 +39,6 @@ It is responsible for presenting flight data and handling user interaction:
 
 - Alpine.js manages reactive UI state.
 - OpenLayers handles the interactive map and flight visualization.
-- Bootstrap provides UI components and styling.
 - The frontend communicates with the backend through its REST API.
 
 ## System Architecture
@@ -163,6 +162,7 @@ When a user selects a flight marker, the frontend requests route information usi
 ```mermaid
 sequenceDiagram
     actor User
+    participant Map as flightMap
     participant Dashboard as flightDashboard
     participant DashboardService as FlightDashboardService
     participant FlightApi as flightApi
@@ -171,10 +171,13 @@ sequenceDiagram
     participant Provider as AdsbdbFlightRouteProvider
     participant Client as AdsbdbClient
     participant ADSBDB as ADSBDB API
-    participant Map as flightMap
 
-    User->>Dashboard: Select flight marker
+    User->>Map: Click flight marker
+    Map->>Map: Handle singleclick event
+    Map->>Map: Find clicked feature
+    Map-->>Dashboard: Dispatch asset-clicked event
     Dashboard->>Dashboard: Handle asset-clicked event
+    Dashboard->>Dashboard: selectFlight(flight)
     Dashboard->>DashboardService: selectFlight(flight)
     DashboardService->>Map: showFlightRoute(null)
     DashboardService->>FlightApi: flightRoute(callsign)
@@ -191,7 +194,7 @@ sequenceDiagram
     alt Route information is available
         Controller-->>FlightApi: HTTP 200 with FlightRoute
         FlightApi-->>DashboardService: FlightRoute
-        DashboardService->>Map: showFlightRoute(route, flight)
+        DashboardService->>Map: showFlightRoute(route)
     else Route information is unavailable
         Controller-->>FlightApi: HTTP 204 No Content
         FlightApi-->>DashboardService: null
@@ -200,8 +203,6 @@ sequenceDiagram
         FlightApi-->>DashboardService: Throw HTTP/network error
         DashboardService->>Map: zoomToFlight(flight)
     end
-
-    Map-->>User: Display route or selected aircraft
 ```
 
 ## Technologies

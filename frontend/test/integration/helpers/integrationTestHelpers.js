@@ -159,3 +159,17 @@ export const FLIGHT_ROUTE_RESPONSE = {
     longitude: 8.5622,
   },
 };
+export async function advanceFlightRetries(
+  page,
+  getRequestCount,
+  initialRequestCount,
+  expect,
+) {
+  const retryDelays = [5000, 10000, 15000, 20000, 30000];
+
+  for (let i = 0; i < retryDelays.length; i++) {
+    await page.clock.runFor(retryDelays[i]);
+
+    await expect.poll(getRequestCount).toBe(initialRequestCount + i + 1);
+  }
+}

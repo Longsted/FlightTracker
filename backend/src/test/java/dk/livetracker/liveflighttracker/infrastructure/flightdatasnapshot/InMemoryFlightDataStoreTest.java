@@ -3,7 +3,7 @@ package dk.livetracker.liveflighttracker.infrastructure.flightdatasnapshot;
 import static org.junit.jupiter.api.Assertions.*;
 import static testutil.FlightTestDataFactory.createFlight;
 
-import dk.livetracker.liveflighttracker.application.dto.FlightDataStatus;
+import dk.livetracker.liveflighttracker.application.dto.FlightDataSnapshot;
 import dk.livetracker.liveflighttracker.domain.Flight;
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +20,19 @@ class InMemoryFlightDataStoreTest {
   }
 
   @Test
-  void updateSnapshotStoresFlights() {
+  void getStateReturnsInitialState() {
+    // When
+    FlightDataSnapshot state = snapshotStore.getState();
+
+    // Then
+    assertTrue(state.flights().isEmpty());
+    assertFalse(state.status().available());
+    assertNull(state.status().lastAttempt());
+    assertNull(state.status().lastSuccessfulUpdate());
+  }
+
+  @Test
+  void updateSnapshotStoresFlightsAndRecordsSuccess() {
     // Given
     List<Flight> flights = List.of(createFlight());
 
@@ -28,85 +40,65 @@ class InMemoryFlightDataStoreTest {
     snapshotStore.updateSnapshot(flights);
 
     // Then
-    assertEquals(flights, snapshotStore.getSnapshot());
+    FlightDataSnapshot state = snapshotStore.getState();
+
+    assertEquals(flights, state.flights());
+    assertTrue(state.status().available());
+    assertNotNull(state.status().lastAttempt());
+    assertEquals(state.status().lastAttempt(), state.status().lastSuccessfulUpdate());
   }
 
   @Test
   void updateSnapshotStoresEmptyList() {
     // Given
-    List<Flight> flights = List.of(createFlight());
-    snapshotStore.updateSnapshot(flights);
+    snapshotStore.updateSnapshot(List.of(createFlight()));
 
     // When
     snapshotStore.updateSnapshot(List.of());
 
     // Then
-    assertEquals(List.of(), snapshotStore.getSnapshot());
+    assertTrue(snapshotStore.getState().flights().isEmpty());
+    assertTrue(snapshotStore.getState().status().available());
   }
 
   @Test
-  void updateSnapshotRejectsNullAndPreservesPreviousSnapshot() {
+  void updateSnapshotRejectsNullAndPreservesPreviousState() {
     // Given
-    List<Flight> flights = List.of(createFlight());
-    snapshotStore.updateSnapshot(flights);
+    snapshotStore.updateSnapshot(List.of(createFlight()));
+    FlightDataSnapshot previousState = snapshotStore.getState();
 
     // When & Then
     assertThrows(NullPointerException.class, () -> snapshotStore.updateSnapshot(null));
 
-    assertEquals(flights, snapshotStore.getSnapshot());
+    assertEquals(previousState, snapshotStore.getState());
   }
 
   @Test
-  void getStatusReturnsInitialStatus() {
-    // When
-    FlightDataStatus status = snapshotStore.getStatus();
-
-    // Then
-    assertFalse(status.available());
-    assertNull(status.lastAttempt());
-    assertNull(status.lastSuccessfulUpdate());
-  }
-
-  @Test
-  void recordRefreshSuccessUpdatesStatus() {
-    // When
-    snapshotStore.recordRefreshSuccess();
-
-    // Then
-    FlightDataStatus status = snapshotStore.getStatus();
-
-    assertTrue(status.available());
-    assertTrue(status.lastAttempt() != null);
-    assertEquals(status.lastAttempt(), status.lastSuccessfulUpdate());
-  }
-
-  @Test
-  void recordRefreshFailureUpdatesStatus() {
-    // When
-    snapshotStore.recordRefreshFailure();
-
-    // Then
-    FlightDataStatus status = snapshotStore.getStatus();
-
-    assertFalse(status.available());
-    assertTrue(status.lastAttempt() != null);
-    assertEquals(null, status.lastSuccessfulUpdate());
-  }
-
-  @Test
-  void recordRefreshFailurePreservesLastSuccessfulUpdate() {
+  void recordRefreshFailureUpdatesStatusAndPreservesFlights() {
     // Given
-    snapshotStore.recordRefreshSuccess();
-    Instant lastSuccessfulUpdate = snapshotStore.getStatus().lastSuccessfulUpdate();
+    List<Flight> flights = List.of(createFlight());
+    snapshotStore.updateSnapshot(flights);
+    Instant lastSuccessfulUpdate = snapshotStore.getState().status().lastSuccessfulUpdate();
 
     // When
     snapshotStore.recordRefreshFailure();
 
     // Then
-    FlightDataStatus status = snapshotStore.getStatus();
+    FlightDataSnapshot state = snapshotStore.getState();
 
-    assertFalse(status.available());
-    assertEquals(lastSuccessfulUpdate, status.lastSuccessfulUpdate());
-    assertNotNull(status.lastAttempt());
+    assertEquals(flights, state.flights());
+    assertFalse(state.status().available());
+    assertEquals(lastSuccessfulUpdate, state.status().lastSuccessfulUpdate());
+    assertNotNull(state.status().lastAttempt());
+  }
+
+  @Test
+  void snapshotFlightsAreImmutable() {
+    // Given
+    snapshotStore.updateSnapshot(List.of(createFlight()));
+
+    // When & Then
+    assertThrows(
+        UnsupportedOperationException.class, () -> snapshotStore.getState().flights().clear());
   }
 }

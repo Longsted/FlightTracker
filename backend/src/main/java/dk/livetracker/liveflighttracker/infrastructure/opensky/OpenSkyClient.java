@@ -22,7 +22,9 @@ public class OpenSkyClient {
   private final OpenSkyProperties properties;
   private static final String TOKEN_URL =
       "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
-
+  private static final String STATES_URL = "https://opensky-network.org/api/states/all";
+  private static final String GRANT_TYPE_KY = "grant_type";
+  private static final String CLIENT_CREDENTIALS_GRANT = "client_credentials";
   private String accessToken;
   private Instant tokenExpiresAt;
   private static final long TOKEN_EXPIRY_BUFFER_SECONDS = 60;
@@ -38,7 +40,8 @@ public class OpenSkyClient {
   private OpenSkyTokenResponse fetchAccessToken() {
     log.debug("Requesting Oauth2 token from Opensky");
     MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
-    formData.add("grant_type", "client_credentials");
+
+    formData.add(GRANT_TYPE_KY, CLIENT_CREDENTIALS_GRANT);
 
     OpenSkyTokenResponse response;
 
@@ -68,10 +71,8 @@ public class OpenSkyClient {
     return response;
   }
 
-  private String getAccessToken() {
-    if (accessToken == null
-        || tokenExpiresAt == null
-        || Instant.now(clock).plusSeconds(TOKEN_EXPIRY_BUFFER_SECONDS).isAfter(tokenExpiresAt)) {
+  private synchronized String getAccessToken() {
+    if (isTokenExpired()) {
 
       OpenSkyTokenResponse response = fetchAccessToken();
 
@@ -82,6 +83,12 @@ public class OpenSkyClient {
     return accessToken;
   }
 
+  private boolean isTokenExpired() {
+    return accessToken == null
+        || tokenExpiresAt == null
+        || Instant.now(clock).plusSeconds(TOKEN_EXPIRY_BUFFER_SECONDS).isAfter(tokenExpiresAt);
+  }
+
   public OpenSkyStatesResponse getCurrentStates() {
     OpenSkyStatesResponse response;
 
@@ -89,7 +96,7 @@ public class OpenSkyClient {
       response =
           restClient
               .get()
-              .uri("https://opensky-network.org/api/states/all")
+              .uri(STATES_URL)
               .headers(headers -> headers.setBearerAuth(getAccessToken()))
               .retrieve()
               .body(OpenSkyStatesResponse.class);

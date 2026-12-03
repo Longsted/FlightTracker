@@ -45,7 +45,7 @@ export async function filterFlights(filters, signal) {
 
   return handleResponse(response);
 }
-export async function flightRoute(callsign) {
+export async function getFlightRoute(callsign) {
   const params = new URLSearchParams({ callsign });
 
   const response = await fetch(`${API_BASE_URL}/flightRoute?${params}`);

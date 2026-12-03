@@ -12,6 +12,9 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
 jobs:
   deploy:
     name: Deploy to Render

@@ -12,7 +12,6 @@ The frontend communicates with the Spring Boot backend through its REST API.
 | Alpine.js          | Reactive UI state and user interaction   |
 | OpenLayers         | Interactive map and flight visualization |
 | OpenStreetMap      | Map tiles and background map             |
-| Bootstrap          | UI components and styling                |
 | Vite               | Development server and build tool        |
 
 ## Features

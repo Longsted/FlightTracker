@@ -37,14 +37,13 @@ public class FlightService {
   }
 
   public List<Flight> getCurrentFlights() {
-    return flightDataStore.getSnapshot().stream().filter(Flight::hasValidPosition).toList();
+    return flightDataStore.getState().flights().stream().filter(Flight::hasValidPosition).toList();
   }
 
   public void refreshFlights() {
     try {
       List<Flight> flights = flightDataProvider.getCurrentFlights();
       flightDataStore.updateSnapshot(flights);
-      flightDataStore.recordRefreshSuccess();
 
       if (flights.isEmpty()) {
         log.warn("snapshot refreshed, but provider returned 0 flights");
@@ -53,10 +52,8 @@ public class FlightService {
       }
 
     } catch (RuntimeException e) {
-      {
-        flightDataStore.recordRefreshFailure();
-        throw e;
-      }
+      flightDataStore.recordRefreshFailure();
+      throw e;
     }
   }
 
@@ -87,7 +84,7 @@ public class FlightService {
   }
 
   public FlightDataStatus getFlightDataStatus() {
-    return flightDataStore.getStatus();
+    return flightDataStore.getState().status();
   }
 
   public Optional<FlightRoute> flightRouteInfo(String callsign) {

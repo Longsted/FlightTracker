@@ -2,6 +2,7 @@ import { test, expect } from "../fixtures/testFixtures.js";
 import {
   createFlight,
   mockFlightApi,
+  advanceFlightRetries,
 } from "./helpers/integrationTestHelpers.js";
 
 import { clickFlightPosition } from "../helpers/mapHelpers.js";
@@ -123,6 +124,8 @@ test("continues updating flights after a failed API request", async ({
       { status: 500 },
       { status: 500 },
       { status: 500 },
+      { status: 500 },
+      { status: 500 },
       [updatedFlight],
     ],
   });
@@ -133,21 +136,12 @@ test("continues updating flights after a failed API request", async ({
   await expect(page.locator("header p")).toHaveText("Showing 1 flights");
   await expect.poll(getRequestCount).toBe(1);
 
-  // The second request fails after 120 seconds.
+  // The next refresh fails after 120 seconds.
   await page.clock.runFor(120_000);
   await expect.poll(getRequestCount).toBe(2);
 
-  // First retry.
-  await page.clock.runFor(5000);
-  await expect.poll(getRequestCount).toBe(3);
-
-  // Second retry.
-  await page.clock.runFor(10000);
-  await expect.poll(getRequestCount).toBe(4);
-
-  // Third retry.
-  await page.clock.runFor(15000);
-  await expect.poll(getRequestCount).toBe(5);
+  // Execute all five retries.
+  await advanceFlightRetries(page, getRequestCount, 2, expect);
 
   await expect(page.locator("header p")).toHaveText(
     "Unable to retrieve latest flight data. Showing previous data.",
@@ -160,8 +154,8 @@ test("continues updating flights after a failed API request", async ({
   await expect(flightDetail(page, "callsign")).toHaveText("TEST-INITIAL");
 
   // The next regular request succeeds at the next 120-second interval.
-  await page.clock.runFor(90_000);
-  await expect.poll(getRequestCount).toBe(6);
+  await page.clock.runFor(120_000);
+  await expect.poll(getRequestCount).toBe(8);
 
   await expect(page.locator("header p")).toHaveText("Showing 1 flights");
 

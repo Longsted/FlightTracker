@@ -1,0 +1,129 @@
+/* Flight search */
+.flight-search {
+  display: flex;
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.flight-search .form-control {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.flight-search .btn {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+}
+
+.clear-search-button {
+  width: 34px;
+  padding: 0;
+  font-size: 1.2rem !important;
+}
+
+/* Flight filters */
+.flight-filters {
+  padding: 12px;
+  border-bottom: 1px solid var(--panel-border);
+  background: #fafbfd;
+}
+
+.flight-filters h6 {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.flight-filters .form-label {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.flight-filters .form-control,
+.flight-filters .form-select {
+  font-size: 0.8rem;
+}
+
+.flight-list-meta {
+  padding: 9px 14px 0;
+}
+
+/* Flight list fills the remaining panel height */
+.flight-list {
+  flex: 0 0 auto;
+  min-height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.flight-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+}
+
+.flight-list-item:hover {
+  background: #f5f8fc;
+}
+
+.flight-list-item.is-selected {
+  background: #edf5ff;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.flight-list-main,
+.flight-list-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.flight-list-side {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.flight-callsign {
+  overflow: hidden;
+  max-width: 150px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flight-icao,
+.flight-state {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.flight-altitude {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 20px 14px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 700px) {
+  .flight-list-panel {
+    max-height: 300px;
+  }
+}

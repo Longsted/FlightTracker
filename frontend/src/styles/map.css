@@ -1,0 +1,122 @@
+/* Map and OpenLayers target */
+.map-workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.map-toolbar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.map-container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.flight-map {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Keep the OpenLayers attribution visible and in its own map overlay position. */
+.ol-attribution.custom-attribution {
+  position: absolute;
+  top: 25px;
+  left: 5px;
+  right: auto;
+  bottom: auto;
+}
+
+/* Altitude legend components used in the right panel */
+.altitude-gradient {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    to right,
+    #22c55e 0%,
+    #eab308 25%,
+    #f97316 50%,
+    #ef4444 100%
+  );
+}
+
+.altitude-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 5px;
+  color: #5f6f82;
+  font-size: 10px;
+}
+
+.altitude-special {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.altitude-special span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-color {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-color.ground {
+  background: blue;
+}
+
+.legend-color.unknown {
+  background: grey;
+}
+
+.map-info-content {
+  padding: 18px 16px;
+}
+
+.legend-divider {
+  height: 1px;
+  margin: 16px 0;
+  background: var(--panel-border);
+}
+
+.map-info-note {
+  margin: 18px 0 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .map-container {
+    min-height: 430px;
+  }
+
+  .flight-map {
+    height: 58vh;
+    min-height: 430px;
+  }
+}

@@ -4,7 +4,7 @@ import {
   searchFlights,
   filterFlights,
   getFlightStatus,
-  flightRoute,
+  getFlightRoute,
 } from "../../src/dashboard/flightApi.js";
 import { API_ENDPOINTS } from "../helpers/testConstants.js";
 
@@ -165,7 +165,7 @@ describe("getFlightStatus", () => {
   });
 });
 
-describe("flightRoute", () => {
+describe("getFlightRoute", () => {
   it("returns flight route info when API request succeeds", async () => {
     // Given
     const route = {
@@ -183,7 +183,7 @@ describe("flightRoute", () => {
     );
 
     // When
-    const result = await flightRoute("SAS123");
+    const result = await getFlightRoute("SAS123");
 
     // Then
     expect(result).toEqual(route);
@@ -201,7 +201,7 @@ describe("flightRoute", () => {
     );
 
     // When
-    await flightRoute("SAS123");
+    await getFlightRoute("SAS123");
 
     // Then
     expect(fetch).toHaveBeenCalledWith(
@@ -221,6 +221,6 @@ describe("flightRoute", () => {
     );
 
     // When & Then
-    await expect(flightRoute("SAS123")).rejects.toThrow("HTTP error: 500");
+    await expect(getFlightRoute("SAS123")).rejects.toThrow("HTTP error: 500");
   });
 });
