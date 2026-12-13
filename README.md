@@ -107,23 +107,28 @@ flowchart LR
     SimRoute -. alternative implementation .-> RouteProvider
 ```
 
-## System Sequence Diagram: Selecting a Flight
+## System Sequence Diagram: us25 - Display flight destination and route
 
 ```mermaid
+
 sequenceDiagram
     actor User
-    participant System as Live Flight Tracker
+    participant System as ":LiveFlightTracker"
 
-    User->>System: Open the application
-    System-->>User: Display current flights on the map
-    User->>System: Select a flight marker
-    System-->>User: Display selected flight details
+    User->>System: 1: openApplication()
+    System-->>User: 1.1: displayAvailableFlights(flights)
+
+    User->>System: 2: selectFlight(flight)
+    System-->>User: 2.1: displayFlightDetails(flight)
+
+    System->>System: 2.2: retrieveFlightRoute(flight)
 
     alt Route information is available
-        System-->>User: Display origin, destination and flight route
-    else No route information is available or request fails
-        System-->>User: Zoom to the selected aircraft
+        System-->>User: 2.2.1: displayFlightRoute(route)
+    else Route information is unavailable or request fails
+        System-->>User: 2.2.2: zoomToSelectedFlight(flight)
     end
+
 ```
 
 ## Flight Data Update Sequence
