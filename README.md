@@ -136,33 +136,48 @@ sequenceDiagram
 The backend retrieves flight data when the application becomes ready and then at the configured refresh interval. The provider isolates the application from the external OpenSky API. Successfully retrieved flights replace the in-memory snapshot; if a refresh fails, the previous snapshot is retained.
 
 ```mermaid
+
 sequenceDiagram
-    participant Scheduler as FlightRefreshScheduler
-    participant Service as FlightService
-    participant Provider as OpenSkyFlightDataProvider
-    participant Client as OpenSkyClient
-    participant API as OpenSky Network API
-    participant Store as FlightDataStore
+    box "Live Flight Tracker"
+        participant Scheduler as FlightRefreshScheduler
+        participant Service as FlightService
+        participant Provider as OpenSkyFlightDataProvider
+        participant Client as OpenSkyClient
+        participant Store as InMemoryFlightDataStore
+    end
+
+    box "External System"
+        participant API as OpenSky Network API
+    end
+
+    Note over Scheduler: Initial refresh ved ApplicationReadyEvent<br/>og periodisk refresh hvert 90. sekund
 
     Scheduler->>Service: refreshFlights()
     Service->>Provider: getCurrentFlights()
-    Provider->>Client: getCurrentStates()
-    Client->>API: Request current state vectors
-    API-->>Client: State vector response
-    Client-->>Provider: OpenSky response
-    Provider->>Provider: Decode and map state vectors
+    Note over Service,Provider: Service afhænger af FlightDataProvider-interfacet
 
-    alt Refresh succeeds
-        Provider-->>Service: List of Flight objects
+    Provider->>Client: getCurrentStates()
+    Client->>API: GET /api/states/all
+    API-->>Client: OpenSkyStatesResponse
+    Client-->>Provider: OpenSkyStatesResponse
+
+    Provider->>Provider: Decode state vectors
+    Note over Provider: Ugyldige state vectors springes over
+    Provider->>Provider: Map til Flight-objekter
+    Provider-->>Service: List<Flight>
+
+    alt Refresh lykkes
         Service->>Store: updateSnapshot(flights)
-        Service->>Store: recordRefreshSuccess()
-        Service-->>Scheduler: Refresh completed
-    else Refresh fails
-        Provider-->>Service: Throw runtime exception
+        Note over Store: Nyt snapshot oprettes<br/>med flights og success-status
+        Service-->>Scheduler: Return
+        Scheduler->>Scheduler: Log success
+    else RuntimeException under refresh
         Service->>Store: recordRefreshFailure()
+        Note over Store: Beholder eksisterende flights<br/>og opdaterer failure-status
         Service-->>Scheduler: Rethrow exception
-        Scheduler->>Scheduler: Log error and keep previous snapshot
+        Scheduler->>Scheduler: Catch exception og log error
     end
+
 ```
 
 ## Flight Route Retrieval Sequence
