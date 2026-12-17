@@ -5,6 +5,114 @@ and [Adsbdb](https://www.adsbdb.com/).
 
 The application consists of a Java Spring Boot backend and a JavaScript frontend. It retrieves flight data from the OpenSky Network API, processes and stores flight information, and presents it through an interactive map-based interface.
 
+## Installation and Getting Started
+
+### Prerequisites
+
+To run the application locally, you need:
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Compose).
+- Java Development Kit (JDK) 21.
+- Node.js 22 and npm.
+- An internet connection to download dependencies and build the application.
+- OpenSky Network API credentials.
+
+### Configuration
+
+Create a file named `.env` in the project root directory, next to `docker-compose.yml`.
+
+Add the following variables:
+
+```env
+OPENSKY_CLIENT_ID=your_client_id
+OPENSKY_CLIENT_SECRET=your_client_secret
+```
+
+Replace the placeholder values with your OpenSky Network credentials.
+
+Docker Compose automatically reads the `.env` file and passes the values to the backend container as environment variables.
+
+**Note:** The `.env` file contains credentials and should not be committed to Git.
+
+### Build the frontend
+
+Open a terminal in the project root directory and navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install the frontend dependencies:
+
+```bash
+npm ci
+```
+
+Build the frontend:
+
+```bash
+npm run build
+```
+
+This generates the production files in the `dist/` directory, which are used by the Nginx Docker image.
+
+### Build the backend
+
+Navigate to the backend directory:
+
+```bash
+cd ../backend
+```
+
+Build the backend JAR using the Gradle Wrapper:
+
+**Windows:**
+```powershell
+.\gradlew.bat clean bootJar
+```
+
+**Linux/macOS:**
+```bash
+./gradlew clean bootJar
+```
+
+This generates `build/libs/app.jar`, which is used by the backend Docker image.
+
+### Start the application
+
+Return to the project root directory:
+
+```bash
+cd ..
+```
+
+Build and start the containers:
+
+```bash
+docker compose up --build -d
+```
+
+Docker Compose builds the frontend and backend images and starts both services.
+
+The first startup may take a little longer while Docker downloads the required images and dependencies.
+
+### Access the application
+
+Once the containers have started, the application is available at:
+
+- **Frontend:** http://localhost
+- **Backend health check:** http://localhost:8080/actuator/health
+
+### Stop the application
+
+To stop and remove the running containers:
+
+```bash
+docker compose down
+```
+
+The application can be started again using the start command above. The frontend and backend build steps only need to be repeated when their respective source code changes.
+
 ## Deploy link
 backend container can take a while to start.
 https://flighttracker-frontend-jnh7.onrender.com
